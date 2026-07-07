@@ -1,117 +1,129 @@
-# HANDOFF — Catatan untuk Menjalankan di Windows
+# HANDOFF — Usulan Perbaikan (Solusi)
 
-Dokumen ini merangkum kondisi project ACO-SVM saat serah terima dari sesi
-pengembangan (di macOS, tanpa library terinstall) untuk dilanjutkan & dijalankan
-di Windows (ASUS TUF F15, 16GB RAM). **Seluruh kode di bawah ini belum pernah
-di-run/di-test** — hanya divalidasi syntax (`.py`) dan struktur JSON (`.ipynb`).
-Verifikasi pertama dilakukan di Windows.
+Dokumen ini berisi **hanya solusi / usulan perbaikan** atas hasil eksperimen
+pertama. Konteks lengkap (apa yang dikerjakan, hasil, penyebab kekurangan) ada di
+**`progress.md`**. Baca `progress.md` dulu, lalu gunakan dokumen ini untuk memilih
+langkah perbaikan bersama pembimbing.
 
----
+**Inti masalah yang mau diperbaiki:** ACO-SVM kalah dari baseline di keempat
+skenario (rata-rata ΔF1 = −0,089). Akar penyebabnya: setelah Variance Threshold
+ruang fitur sudah sangat sempit (Vt=0.1→29, Vt=0.2→10 fitur dari 2.048), lalu ACO
+`subset_frac=0.1` memangkasnya lagi jadi hanya **3 fitur (Vt=0.1)** atau **1 fitur
+(Vt=0.2)**, sementara baseline memakai seluruh fitur VT. Perbaikan difokuskan agar
+ACO benar-benar menyeleksi subset yang bermakna, bukan membuang informasi.
 
-## 1. Status: Apa yang Sudah Dibuat
-
-| File | Isi | Tahap Proposal | Test-run? |
-|------|-----|----------------|-----------|
-| `.gitignore`, `README.md`, `requirements.txt` | Scaffolding | — | n/a |
-| `notebooks/01_preprocessing.ipynb` | SMILES → Morgan FP, split | 3.1 | ❌ belum |
-| `notebooks/02_baseline_svm.ipynb` | Variance Threshold + baseline SVM | 3.2, 3.3 | ❌ belum |
-| `aco.py` | Modul inti algoritma ACO | 3.2 | ❌ belum (syntax OK) |
-| `notebooks/03_feature_selection_aco.ipynb` | Jalankan ACO S-1..S-4 | 3.2 | ❌ belum |
-| `notebooks/04_hyperparameter_tuning.ipynb` | Grid Search per kernel | 3.4 | ❌ belum |
-| `notebooks/05_evaluation.ipynb` | Evaluasi + perbandingan | 3.5 | ❌ belum |
+Usulan diurutkan dari **paling berdampak & paling mudah** ke yang lebih besar.
 
 ---
 
-## 2. Cara Menjalankan (urutan wajib)
+## 1. [PRIORITAS 1] Perbesar / ubah cara penentuan ukuran subset ACO
+**Status proposal:** `subset_frac` **tidak diatur di proposal** → boleh diubah tanpa
+deviasi (murni pilihan implementasi). Ini perbaikan paling menjanjikan & tercepat.
 
-```bash
-# 1. Setup environment
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-pip install -r requirements.txt
+**Masalah:** subset 10% = 1–3 fitur, membuang mayoritas fitur diskriminatif.
 
-# 2. Jalankan notebook BERURUTAN:
-#    01 -> 02 -> 03 (quick test dulu!) -> 03 (full) -> 04 -> 05
-jupyter notebook
-```
+**Usulan (pilih salah satu, diskusikan dengan pembimbing):**
+- **(a)** Naikkan `subset_frac` jauh lebih besar, mis. `0.5`–`0.8` (Vt=0.1 → 15–23
+  fitur; Vt=0.2 → 5–8 fitur). ACO tetap menyeleksi, tapi ruang fiturnya bermakna.
+- **(b)** Set `subset_size` tetap yang lebih besar (mis. 15 untuk Vt=0.1) alih-alih
+  fraksi, agar konsisten antar skenario.
+- **(c)** Terbaik secara metodologis: ubah ACO agar **jumlah fitur ditentukan
+  optimasi** (lihat §3, formulasi biner).
 
-**Alur data antar notebook** (jangan lompat urutan):
-- `01` menghasilkan `Data/processed/{X,y,train_idx,test_idx,sample_ids}.npy`
-- `02` butuh output `01` → menghasilkan `results/baseline.csv`
-- `03` butuh output `01` → menghasilkan `Data/processed/aco/{S-x}_features.npy`
-- `04` butuh output `03` (FULL RUN) → menghasilkan `results/models/{S-x}_best.joblib`
-- `05` butuh output `02`, `03`, `04` → menghasilkan evaluasi final
-
----
-
-## 3. LANGKAH KRITIS — Benchmark ACO Sebelum Full Run
-
-Notebook `03` adalah tahap **paling berat** (semut × 100 iterasi × 5-fold CV × 4 skenario).
-Di dalamnya ada toggle:
-
+**Cara implementasi (opsi a/b):** notebook `03`, cell Konfigurasi:
 ```python
-QUICK_TEST = True   # WAJIB jalankan ini dulu (hanya 3 iterasi)
+SUBSET_FRAC = 0.6      # opsi (a); atau gunakan subset_size tetap:
+# lalu di pemanggilan ACOFeatureSelector tambahkan subset_size=15  (opsi b, override frac)
 ```
+`aco.py` sudah mendukung argumen `subset_size` (mengoverride `subset_frac`).
 
-1. Run `03` dengan `QUICK_TEST = True` → notebook otomatis cetak **estimasi waktu run penuh**.
-2. Lihat estimasinya. Kalau wajar (mis. < 1-2 jam), set `QUICK_TEST = False` lalu run ulang.
-3. Kalau terlalu lama, opsi mempercepat (ubah di cell Konfigurasi notebook 03):
-   - Naikkan `N_JOBS` (TUF 16GB kuat sampai 6-8; mulai 4).
-   - Turunkan `SUBSET_FRAC` (mis. 0.05) → subset lebih kecil, SVM lebih cepat.
-   - **Jangan** turunkan `CV_FOLDS` di bawah 5 tanpa sepakat (proposal pakai 5-fold).
+**Dampak diharapkan:** ACO-SVM berpeluang menyaingi/melewati baseline karena tidak
+lagi kehilangan fitur penting. **Effort: kecil** (ubah 1–2 baris, run ulang 03→05).
 
 ---
 
-## 4. Yang PERLU DIVERIFIKASI / Potensi Masalah
+## 2. [PRIORITAS 2] Perlebar ruang fitur sebelum ACO (nilai Variance Threshold)
+**Status proposal:** Vt=0,1 & 0,2 **eksplisit di proposal** → mengubahnya adalah
+**deviasi, butuh persetujuan pembimbing.**
 
-1. **Jumlah fitur lolos Variance Threshold (PENTING).**
-   Morgan FP sparse; `Vt=0.2` menyisakan fitur sangat sedikit (hanya bit dengan
-   proporsi '1' di rentang 0.276–0.724). Cek output cell VT di notebook `02`/`03`.
-   Jika `Vt=0.2` menyisakan terlalu sedikit fitur (mis. < 20), diskusikan dengan
-   pembimbing — **jangan ubah diam-diam**, ini sesuai proposal.
+**Masalah:** Vt=0,2 hanya meloloskan 10 fitur — terlalu sempit untuk seleksi fitur
+yang berarti, dan membuat skenario Vt=0,2 (S-2/S-4) degenerate (subset 1 fitur).
 
-2. **API RDKit.** Kode pakai `rdFingerprintGenerator.GetMorganGenerator(...)`
-   (API modern, rdkit >= 2023.09). Jika versi rdkit berbeda dan error, itu titik
-   pertama yang perlu dicek.
+**Usulan:** tambahkan / ganti nilai Vt yang lebih kecil agar lebih banyak fitur
+tersedia bagi ACO, mis. `Vt ∈ {0.01, 0.05}`. Sebagai gambaran, untuk fitur biner
+varians = p(1−p): Vt=0,05 meloloskan bit dengan proporsi '1' di rentang ~0,05–0,95
+(jauh lebih banyak fitur daripada Vt=0,1/0,2).
 
-3. **Waktu ACO.** Estimasi belum pernah diukur di hardware nyata. Benchmark dulu (bagian 3).
+**Cara implementasi:** notebook `02` & `03`, ubah `VT_VALUES` / definisi `SCENARIOS`.
+Jalankan cell VT dulu untuk melihat berapa fitur lolos sebelum lanjut ACO.
 
-4. **`n_jobs` vs RAM.** Jika muncul MemoryError / swap saat notebook 03/04,
-   turunkan `N_JOBS`.
-
----
-
-## 5. Keputusan Desain yang Tidak Eksplisit di Proposal
-
-Poin-poin ini **dipilih saat implementasi** (proposal tidak merincinya). Siapkan
-jawaban ini bila ditanya penguji:
-
-| Aspek | Keputusan | Alasan |
-|-------|-----------|--------|
-| Kernel evaluator di dalam ACO | SVC RBF (default) | Netral antar kernel, tidak membiaskan subset ke arah linear |
-| Fitness ACO | Rata-rata F1 dari 5-fold stratified CV | F1 robust terhadap imbalance; 5-fold sesuai proposal |
-| Heuristik η | Mutual information fitur→label (dihitung sekali) | Relevansi fitur ke target; proposal tak merinci rumus η |
-| Update feromon | Elitist (hanya semut terbaik iterasi deposit) | Sesuai teks Persamaan 3 proposal |
-| Ukuran subset per semut | 10% fitur hasil VT (`subset_frac=0.1`) | Sejalan tujuan reduksi dimensi; dapat diubah |
-| Baseline | 2 baseline (per nilai Vt) | Perbandingan adil: ruang fitur awal sama dengan skenario ACO |
-| Preprocessing | Tanpa salt-stripping / scaling | Setia pada proposal (tidak disebut); Morgan FP biner |
+**Dampak diharapkan:** ruang pencarian ACO jauh lebih kaya; kombinasi dengan §1
+memberi ACO kesempatan nyata mengungguli baseline. **Effort: sedang** (perlu izin
+pembimbing + run ulang). **Catat sebagai revisi proposal bila disetujui.**
 
 ---
 
-## 6. Ringkasan Dataset (hasil inspeksi file mentah)
+## 3. [PRIORITAS 2] Ganti ke formulasi ACO biner (BACO) — paling sesuai referensi utama
+**Status proposal:** Proposal mengacu **Dan et al. [19] (BACO)** sebagai referensi
+utama pada dataset yang sama. BACO adalah ACO **biner**: tiap semut memutuskan
+ada/tidaknya setiap fitur, sehingga **jumlah fitur terpilih ditentukan optimasi**,
+bukan dipatok 10%. Ini justru lebih setia pada semangat referensi proposal.
 
-- `Data/nr-aromatase.smiles`: 7.226 baris, tab-separated, tanpa header.
-- Kolom: `SMILES` | `Sample_ID` | `label` (0/1).
-- Distribusi label: **6866 negatif (0) vs 360 positif (1)** → hanya ~4,98% aktif
-  (sangat imbalance → dasar penggunaan `class_weight='balanced'` + F1-score).
-- Tidak ada label kosong pada file ini (tetap di-handle di notebook 01,
-  termasuk SMILES yang gagal di-parse RDKit).
+**Masalah pada implementasi sekarang:** `aco.py` memakai subset berukuran tetap
+(`subset_size`), sehingga tidak pernah bisa memilih "banyak fitur" walau itu optimal.
+
+**Usulan:** implementasikan varian BACO di `aco.py`:
+- Setiap fitur punya feromon "pilih/tidak"; solusi semut = mask biner sepanjang
+  jumlah fitur VT.
+- Fitness tetap F1 5-fold CV (sesuai proposal).
+- Feromon & heuristik (mutual information) tetap dipertahankan.
+
+**Dampak diharapkan:** ACO bisa mempertahankan fitur sebanyak yang menguntungkan →
+pembanding yang adil terhadap baseline. **Effort: sedang–besar** (perlu menulis
+metode baru di `aco.py`; struktur notebook 03–05 tidak berubah). Saya bisa bantu
+buatkan modulnya bila disetujui.
 
 ---
 
-## 7. Reproducibility
+## 4. [PRIORITAS 3] Tambah pembanding baseline yang lebih lengkap
+**Tujuan:** memisahkan kontribusi Variance Threshold vs kontribusi ACO.
 
-- Semua `random_state = 42` (split, CV, ACO).
-- Path pakai `pathlib` → jalan di Windows & macOS tanpa ubah kode.
-- `Data/processed/` dan `results/models/` di-gitignore (regenerable). Untuk
-  memindahkan hasil antar laptop, jalankan ulang notebook atau salin folder tsb manual.
+**Usulan:** tambahkan baseline SVM yang dilatih pada **seluruh 2.048 fitur** (tanpa
+VT) dan/atau pada seluruh fitur VT tanpa ACO. Dengan begitu perbandingan menjadi:
+`SVM(2048)` vs `SVM(VT)` vs `ACO-SVM(VT)`, sehingga terlihat di mana sebenarnya
+performa naik/turun. **Effort: kecil** (tambah beberapa baris di notebook 02/05).
+
+---
+
+## 5. [PRIORITAS 3] Laporkan metrik AUC-ROC
+**Tujuan:** agar sebanding dengan literatur (Dan et al. melaporkan **AUC 0,6856**,
+bukan F1). F1 pada dataset imbalance ini sangat sensitif terhadap ambang keputusan.
+
+**Usulan:** tambahkan `roc_auc_score` (pakai `decision_function`/`predict_proba`)
+di notebook `05`, dilaporkan berdampingan dengan accuracy/precision/recall/F1.
+SVC perlu `probability=True` atau gunakan `decision_function`. **Effort: kecil.**
+
+---
+
+## 6. [OPSIONAL] Penyetelan sekunder
+- **Ambang keputusan (threshold).** Model Vt=0,2 memprediksi hampir semua positif.
+  Menyetel ambang (bukan default 0,5) via kurva precision-recall bisa memperbaiki F1.
+- **Evaluator ACO.** Saat ini RBF; bisa dieksplorasi evaluator lain, tapi dampaknya
+  kecil dibanding §1–§3.
+- **Parameter ACO (β, ρ).** Sekunder; tidak akan menolong selama ukuran subset masih
+  1–3 fitur. Perbaiki §1 dulu.
+
+---
+
+## Rekomendasi urutan tindakan (saran)
+1. **Cepat & tanpa deviasi:** terapkan **§1 (perbesar subset)** + **§4** + **§5**,
+   run ulang 03→05, lihat apakah ACO-SVM sudah menyaingi baseline.
+2. Bila masih kurang / ingin lebih kuat secara metodologis: bawa **§2** dan/atau
+   **§3** ke pembimbing (keduanya menyentuh/menyesuaikan rancangan proposal).
+3. Setelah hasil memuaskan & disetujui pembimbing → commit final.
+
+> Catatan teknis lingkungan (agar run berikutnya lancar): jalankan notebook via
+> **VSCode + kernel `.venv`**; **jangan** install paket `jupyter` penuh (kena batas
+> Long Path Windows) — cukup `ipykernel` (**pin < 7**, versi 7.x bikin VSCode stuck
+> "connecting to kernel"). Full run headless bisa via `nbconvert` seperti eksperimen
+> pertama (± 2,5 jam untuk notebook 03 pada i5-10300H, N_JOBS=6).
