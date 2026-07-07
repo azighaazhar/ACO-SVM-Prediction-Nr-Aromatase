@@ -1,0 +1,12 @@
+# Core
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.5
+
+# Cheminformatics (SMILES -> Morgan Fingerprint)
+rdkit>=2024.3
+
+# Visualisasi & notebook
+matplotlib>=3.8
+seaborn>=0.13
+jupyter>=1.0
