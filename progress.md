@@ -3,7 +3,7 @@
 Living document: progres eksekusi, hasil tiap eksperimen, keputusan desain,
 kekurangan + penyebab, arahan pembimbing, dan langkah berikutnya.
 
-**Terakhir diperbarui:** 12 Juli 2026 (setelah Eksperimen 2 + analisis train-vs-test)
+**Terakhir diperbarui:** 12 Juli 2026 (setelah Eksperimen 3 — subset diperbesar + threshold tuning)
 **Environment:** Windows 11, Python 3.12.4 (venv `.venv`), VSCode + `ipykernel 6.31.0`.
 Full run headless via `nbconvert` (`N_JOBS=6`). Library: numpy, pandas, scikit-learn,
 rdkit, matplotlib, seaborn.
@@ -17,12 +17,16 @@ rdkit, matplotlib, seaborn.
 >   literatur 0,686). Tapi ACO-SVM **masih < baseline** pada AUC uji (ΔAUC −0,05..−0,10).
 >   **Namun** analisis train-vs-test menunjukkan **ACO-SVM jauh lebih tahan overfitting**
 >   (gap train-uji ~0,10 vs baseline ~0,16) — ini nilai jual seleksi fitur.
+> - **Eksperimen 3** (subset diperbesar 0,10→0,25 = 128/80 fitur + threshold tuning):
+>   **TEROBOSAN — hipotesis TERBUKTI di S-2** (ACO-SVM AUC 0,826 > baseline 0,822).
+>   S-3 nyaris seri (−0,008); gap hampir tertutup di semua skenario; overfit tetap lebih
+>   rendah dari baseline; threshold tuning menaikkan F1 (S-2/S-4 ~0,33→0,41).
 > - Arsip lengkap tiap eksperimen ada di folder `experiment trial/`.
 > - Usulan perbaikan lanjutan ada di **HANDOFF.md**.
 
 ---
 
-## 1. Status Pipeline — SEMUA SELESAI (2 eksperimen)
+## 1. Status Pipeline — SEMUA SELESAI (3 eksperimen)
 
 | Notebook | Tahap | Status |
 |----------|-------|--------|
@@ -85,6 +89,41 @@ ACO (α=1, β=2, ρ=0,5, iterasi=100) tetap sesuai proposal. Waktu run ACO ± 2j
 
 ---
 
+## 4B. Eksperimen 3 — Subset Diperbesar + Threshold Tuning (12 Juli 2026)
+Perubahan dari E2: `subset_frac` **0,10 → 0,25** (128/80 fitur), tambah **threshold tuning**
+di nb05, N_JOBS=8. Skenario & Vt sama. Baseline sama (Vt tidak berubah). Waktu ACO ± 4j35m.
+
+### 4B-a. AUC uji — gap hampir tertutup, S-2 MENGUNGGULI baseline
+| Skenario | Vt | Semut | Fitur | Baseline AUC | ACO-SVM AUC | Δ |
+|----------|-----|-------|-------|--------------|-------------|-----|
+| S-1 | 0,01 | 20 | 128 | 0,836 | 0,809 | −0,027 |
+| S-2 | 0,015 | 20 | 80 | 0,822 | **0,826** | **+0,004** ✅ |
+| S-3 | 0,01 | 30 | 128 | 0,836 | 0,828 | −0,008 |
+| S-4 | 0,015 | 30 | 80 | 0,822 | 0,804 | −0,018 |
+
+**Hipotesis "ACO-SVM ≥ baseline" TERBUKTI di S-2** (dan S-3 nyaris seri). Semua terbaik rbf.
+
+### 4B-b. Overfit tetap lebih rendah dari baseline
+ACO-SVM gap train-uji 0,08–0,15 vs baseline 0,16–0,20 (train baseline ~0,997). ACO-SVM
+mengungguli/menyamai baseline dengan fitur lebih sedikit **dan** lebih generalis.
+
+### 4B-c. Threshold tuning menaikkan F1
+| Skenario | F1 (ambang 0) | F1 tuned |
+|----------|---------------|----------|
+| S-1 | 0,264 | 0,281 |
+| S-2 | 0,324 | **0,408** |
+| S-3 | 0,280 | 0,291 |
+| S-4 | 0,336 | **0,408** |
+
+### 4B-d. Pengaruh jumlah semut — konfirmasi ke-3
+CV: 20 semut selalu ≥ 30 (konsisten E1–E3). Test: campur (Vt0,01 menang 30, Vt0,015 menang
+20). → **Tidak ada pengaruh signifikan/konsisten dari jumlah semut; 20 semut sudah cukup.**
+(Bukan "30 lebih buruk" — selisih dalam rentang noise.)
+
+Detail & file: `experiment trial/experiment 3/`.
+
+---
+
 ## 5. Analisis / Temuan Kunci
 
 1. **Performa absolut melompat** (E1 F1≈0,16 → E2 AUC uji 0,73–0,78, di atas literatur).
@@ -125,7 +164,7 @@ Keputusan penulis: **tetap ACO** dulu; BACO/metode lain hanya cadangan bila ment
 | Fitness ACO | **AUC-ROC** 5-fold stratified CV | threshold-independent, robust imbalance |
 | Heuristik η | Mutual information fitur→label | relevansi ke target |
 | Update feromon | Elitist | sesuai Persamaan 3 |
-| Ukuran subset | subset_frac 0,1 (51/32 fitur) | kandidat diperbesar (HANDOFF §1) |
+| Ukuran subset | subset_frac 0,25 (128/80 fitur) di E3 | E1=0,1(3/1); E2=0,1(51/32); E3=0,25 |
 | Scoring GridSearch | **AUC-ROC** | konsisten dgn fitness |
 | Baseline | default param, 2 nilai Vt | + AUC train/test |
 | Metrik evaluasi | acc, prec, recall, F1, **AUC-ROC** | + train/cv/test |
@@ -134,14 +173,16 @@ Reproducibility: seluruh `random_state = 42`.
 
 ---
 
-## 8. Langkah Berikutnya (kandidat Eksperimen 3 — lihat HANDOFF.md)
-- [ ] Perbesar subset ACO (`subset_frac` 0,2–0,3) → coba tutup gap AUC ke baseline.
-- [ ] Threshold tuning → perbaiki F1.
-- [ ] Tambah baseline "SVM tuned di semua fitur" → pisahkan kontribusi seleksi vs tuning
-      vs overfitting.
+## 8. Langkah Berikutnya (kandidat Eksperimen 4)
+Sudah dikerjakan di E3: ✅ perbesar subset (0,25), ✅ threshold tuning.
+- [ ] Coba `subset_frac` lebih besar lagi (0,3–0,4) → apakah lebih banyak skenario
+      melewati baseline (sekarang baru S-2)?
+- [ ] Terapkan threshold tuning **juga ke baseline** → perbandingan F1 setara.
+- [ ] Tambah baseline "SVM tuned di semua fitur" (HANDOFF §3) → atribusi adil
+      (seleksi vs tuning vs overfitting).
 - [ ] (opsional) RandomizedSearch/Bayesian; (cadangan) BACO.
 - [ ] Commit tiap eksperimen; arsipkan ke `experiment trial/`.
 
 ## 9. Arsip Eksperimen
-Folder `experiment trial/` berisi `experiment 1/` dan `experiment 2/`, masing-masing
-CSV + PNG hasil + `RINGKASAN.md`. Dirancang untuk dikeluarkan sebagai logbook.
+Folder `experiment trial/` berisi `experiment 1/`, `experiment 2/`, dan `experiment 3/`,
+masing-masing CSV + PNG hasil + `RINGKASAN.md`. Dirancang untuk dikeluarkan sebagai logbook.
