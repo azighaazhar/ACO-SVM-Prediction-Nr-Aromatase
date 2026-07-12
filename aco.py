@@ -13,8 +13,9 @@ Keputusan desain (tidak dieksplisitkan proposal, dipilih & didokumentasikan di s
                        RBF dipilih sebagai kernel evaluasi yang netral (tidak membiaskan
                        subset ke arah pemisahan linear). Model final tetap dioptimasi
                        lintas 4 kernel pada tahap Grid Search terpisah.
-    - Fitness        : rata-rata F1-score dari stratified k-fold cross validation
-                       (F1 lebih robust terhadap ketidakseimbangan kelas dibanding akurasi).
+    - Fitness        : rata-rata ROC-AUC dari stratified k-fold cross validation
+                       (AUC threshold-independent, lebih stabil untuk data imbalance
+                       dibanding F1 yang terikat satu ambang keputusan).
     - Heuristik eta  : mutual information tiap fitur terhadap label, dihitung sekali di awal.
     - Update feromon : elitist -> hanya semut dengan solusi terbaik pada iterasi tersebut
                        yang mendeposit feromon (sesuai teks Persamaan 3).
@@ -73,9 +74,9 @@ class ACOFeatureSelector:
     best_subset_ : np.ndarray
         Indeks fitur terpilih (relatif terhadap kolom X yang diberikan ke fit).
     best_score_ : float
-        F1-score CV terbaik yang dicapai.
+        ROC-AUC CV terbaik yang dicapai.
     history_ : list[float]
-        F1-score terbaik global pada tiap iterasi (untuk kurva konvergensi).
+        ROC-AUC terbaik global pada tiap iterasi (untuk kurva konvergensi).
     """
 
     def __init__(
@@ -134,7 +135,7 @@ class ACOFeatureSelector:
         return selected
 
     # ------------------------------------------------------------------ #
-    # Fungsi evaluasi (fitness): F1 rata-rata dari stratified CV
+    # Fungsi evaluasi (fitness): ROC-AUC rata-rata dari stratified CV
     # ------------------------------------------------------------------ #
     def _evaluate_subset(self, X, y, subset, cv_seed):
         cv = StratifiedKFold(n_splits=self.cv_folds, shuffle=True, random_state=cv_seed)
@@ -143,7 +144,7 @@ class ACOFeatureSelector:
             X[:, subset],
             y,
             cv=cv,
-            scoring="f1",
+            scoring="roc_auc",  # threshold-independent; SVC pakai decision_function
             n_jobs=1,  # paralelisasi dilakukan di level semut, bukan di sini
         )
         return float(scores.mean())
@@ -214,8 +215,8 @@ class ACOFeatureSelector:
             if self.verbose:
                 print(
                     f"  Iterasi {it + 1:3d}/{self.n_iterations} | "
-                    f"F1 terbaik iterasi: {iter_best_score:.4f} | "
-                    f"F1 terbaik global: {best_score:.4f} | "
+                    f"AUC terbaik iterasi: {iter_best_score:.4f} | "
+                    f"AUC terbaik global: {best_score:.4f} | "
                     f"|subset|={subset_size}"
                 )
 

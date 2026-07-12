@@ -1,0 +1,5 @@
+scenario,vt,baseline_kernel,baseline_f1,acosvm_kernel,acosvm_f1,delta_f1
+S-1,0.1,rbf,0.302326,poly,0.160714,-0.141611
+S-2,0.2,rbf,0.166378,linear,0.129424,-0.036954
+S-3,0.1,rbf,0.302326,poly,0.160714,-0.141611
+S-4,0.2,rbf,0.166378,linear,0.129424,-0.036954
