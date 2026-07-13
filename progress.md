@@ -21,6 +21,10 @@ rdkit, matplotlib, seaborn.
 >   **TEROBOSAN — hipotesis TERBUKTI di S-2** (ACO-SVM AUC 0,826 > baseline 0,822).
 >   S-3 nyaris seri (−0,008); gap hampir tertutup di semua skenario; overfit tetap lebih
 >   rendah dari baseline; threshold tuning menaikkan F1 (S-2/S-4 ~0,33→0,41).
+> - **Eksperimen 4** (pembanding adil + sensitivitas ACO): baseline yang di-TUNING ternyata
+>   lebih kuat (AUC 0,85) → ACO-SVM di bawahnya tipis (−0,02..−0,045), TAPI menang vs baseline
+>   default (proposal) & jauh lebih hemat fitur/robust. Sensitivitas: **pop 40 & β=3 menaikkan**
+>   ACO-SVM (test AUC 0,811→0,823) — hipotesis pop-besar terbukti di lompatan 20→40.
 > - Arsip lengkap tiap eksperimen ada di folder `experiment trial/`.
 > - Usulan perbaikan lanjutan ada di **HANDOFF.md**.
 
