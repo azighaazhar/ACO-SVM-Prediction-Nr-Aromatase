@@ -25,6 +25,10 @@ rdkit, matplotlib, seaborn.
 >   lebih kuat (AUC 0,85) → ACO-SVM di bawahnya tipis (−0,02..−0,045), TAPI menang vs baseline
 >   default (proposal) & jauh lebih hemat fitur/robust. Sensitivitas: **pop 40 & β=3 menaikkan**
 >   ACO-SVM (test AUC 0,811→0,823) — hipotesis pop-besar terbukti di lompatan 20→40.
+> - **Eksperimen 5** (gabung parameter terbaik: pop 40 + β=3 + subset 0,3) = **HASIL TERBAIK**.
+>   Model terbaik **S-2: AUC uji 0,836** (96 fitur) → menang vs baseline default (+0,014), nyaris
+>   menyamai baseline tuned (−0,011, dalam noise), dan **MENANG di AUC-PR** (0,465 vs 0,293) +
+>   overfit rendah. Naik dari E3 (S-1 0,809→0,824, S-2 0,826→0,836).
 > - Arsip lengkap tiap eksperimen ada di folder `experiment trial/`.
 > - Usulan perbaikan lanjutan ada di **HANDOFF.md**.
 

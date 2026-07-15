@@ -40,6 +40,14 @@ menang AUC-PR yang bersih. **Implikasi:** kalau AUC-PR/minoritas jadi fokus, sco
 sebaiknya AUC-PR/F1, bukan AUC-ROC (kandidat eksperimen lanjutan).
 
 ## Bagian 2 — Sensitivitas parameter ACO (Vt=0,01, 50 iterasi)
+
+> ⚠️ **CATATAN PENTING:** sweep ini bersifat **eksploratif & kasar**, BUKAN model final.
+> Tiap parameter diuji **sendiri-sendiri** (pop 40 saja, β=3 saja, subset 0,4 saja — tidak
+> pernah digabung), hanya **50 iterasi**, dan dievaluasi pakai **SVM RBF default** (tanpa
+> Grid Search / threshold tuning). Tujuannya cuma **melihat parameter mana yang berpengaruh**.
+> Model ACO-SVM "resmi" di Bagian 1 masih model Eksperimen 3 (pop 20, β=2, subset 0,25).
+> Penggabungan parameter terbaik (pop 40 + β=3 + subset 0,3) melalui pipeline penuh
+> dilakukan di **Eksperimen 5** (trial konfigurasi terbaik).
 | Parameter diubah | test AUC | CV AUC |
 |------------------|----------|--------|
 | subset 0,1 (51 fitur) | 0,737 | 0,841 |

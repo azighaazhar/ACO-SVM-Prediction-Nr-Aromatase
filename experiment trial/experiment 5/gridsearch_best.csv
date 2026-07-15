@@ -1,0 +1,3 @@
+scenario,best_kernel,best_cv_auc,best_params,n_features
+S-1,rbf,0.866651180887151,"{'C': 1, 'gamma': 0.01}",154
+S-2,rbf,0.8598125735663075,"{'C': 0.1, 'gamma': 1}",96
