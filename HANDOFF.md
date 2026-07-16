@@ -1,103 +1,88 @@
-# HANDOFF — Usulan Perbaikan (Solusi)
+# HANDOFF — Status & Target Berikutnya (E6)
 
-Berisi **hanya usulan perbaikan**. Konteks lengkap & hasil ada di **`progress.md`**;
-arsip hasil tiap eksperimen ada di **`experiment trial/`**. Baca itu dulu.
-
-**Posisi saat ini (setelah Eksperimen 2):**
-- ACO-SVM sudah **kompetitif dengan literatur** (AUC uji 0,73–0,78 vs Dan et al. 0,686).
-- Tapi **masih < baseline** pada AUC uji (ΔAUC −0,05..−0,10) di 4 skenario.
-- **Namun ACO-SVM lebih tahan overfitting** (gap train-uji ~0,10 vs baseline ~0,16–0,20).
-- Pembimbing memberi keleluasaan: parameter ACO fleksibel, Vt boleh disesuaikan, boleh
-  ganti metode tuning, boleh AUC, bahkan boleh metode lain (judul bisa menyesuaikan).
-
-Target perbaikan: **ACO-SVM ≥ baseline pada AUC uji**, sambil mempertahankan keunggulan
-robustness & efisiensi fitur. Usulan diurutkan dari paling berdampak & mudah.
+Ringkas: posisi terkini + apa yang harus dikerjakan berikutnya. Konteks & hasil lengkap ada
+di **`progress.md`**; arsip tiap eksperimen (dengan pipeline penuh) di **`experiment trial/`**.
+Baca dua itu untuk detail.
 
 ---
 
-## 1. [PRIORITAS 1] Perbesar ukuran subset ACO
-**Status:** `subset_frac` bebas (bukan proposal). **Termudah, tercepat.**
+## Posisi Saat Ini (setelah Eksperimen 5 — model terbaik)
 
-**Alasan:** subset 51/32 fitur (dari 512/320) masih memangkas cukup banyak; menambah
-fitur berpeluang menutup gap AUC ~0,05 ke baseline (yang pakai semua fitur).
+Model ACO-SVM terbaik = **Eksperimen 5, skenario S-2** (Vt 0,015, kernel rbf, **96 fitur**):
+- **AUC-ROC uji 0,836** · **AUC-PR 0,465** · F1 0,444 (ambang default).
+- Konfigurasi ACO E5: **40 semut, β=3, subset_frac 0,3**, ρ=0,5, 100 iterasi, fitness AUC-ROC.
 
-**Usulan:** naikkan `SUBSET_FRAC` di notebook 03, mis. `0,2`–`0,3` (Vt=0,01 → 100–150
-fitur). Cari titik di mana AUC uji menyamai baseline tapi overfitting tetap lebih rendah.
+Perbandingan (AUC-ROC uji):
+| | Vt0,015 | Vt0,01 |
+|---|---------|--------|
+| Baseline default (proposal) | 0,822 | 0,836 |
+| Baseline tuned (all-features) | 0,847 | 0,854 |
+| **ACO-SVM (E5)** | **0,836 (S-2)** | 0,824 (S-1) |
 
-**Effort:** kecil (1 baris + run ulang 03→05). **Ekspektasi:** ACO-SVM AUC uji naik
-mendekati/menyamai 0,82–0,84, dengan gap train-uji tetap < baseline.
-
----
-
-## 2. [PRIORITAS 1] Threshold tuning (perbaiki F1)
-**Alasan:** F1 ACO-SVM rendah (~0,21) hanya karena ambang default 0,5 (recall ~0,61,
-precision ~0,13). AUC/ranking-nya bagus. Menyetel ambang optimal memperbaiki F1 drastis.
-
-**Usulan:** di notebook 05, cari ambang terbaik dari kurva precision-recall pada data
-latih/CV (mis. maksimalkan F1), lalu terapkan ke prediksi data uji. Laporkan F1 pada
-ambang teroptimasi berdampingan dengan F1 ambang 0,5.
-
-**Effort:** kecil. **Ekspektasi:** F1 uji naik signifikan (bisa mendekati/lewati baseline).
+**Kesimpulan posisi:**
+- ✅ Menang vs baseline **default** (S-2: +0,014).
+- ❌ Kalah tipis vs baseline **tuned** pada AUC-ROC (S-2: −0,011; S-1: −0,029).
+- ✅ **Menang vs baseline tuned pada AUC-PR** (S-2: 0,465 vs 0,293) — metrik paling relevan
+  untuk deteksi kelas toksik minoritas (5% aktif).
+- ✅ Lebih hemat fitur (96 vs 320/2.048) & lebih tahan overfit (gap CV-uji 0,024).
+- **Plafon AUC-ROC ~0,85 dibatasi representasi Morgan FP**, bukan oleh ACO.
 
 ---
 
-## 3. [PRIORITAS 2] Tambah baseline "SVM tuned di semua fitur"
-**Alasan:** perbandingan sekarang belum sepenuhnya adil — baseline pakai param **default**,
-ACO-SVM sudah **di-tuning**. Perlu tahu: keunggulan baseline datang dari *fitur lengkap*
-atau dari *overfitting*? Baseline yang di-tuning + regularisasi (C kecil) mungkin AUC
-uji-nya turun (karena default sangat overfit), sehingga ACO-SVM bisa menyamai/mengungguli.
-
-**Usulan:** tambah satu pembanding: GridSearch SVM (scoring AUC) pada **seluruh fitur VT**
-(tanpa ACO), lapor AUC train/test-nya. Perbandingan jadi: `SVM-tuned(semua fitur)` vs
-`ACO-SVM(subset)`.
-
-**Effort:** sedang (tambah sel di notebook 04/05). **Nilai:** memperkuat/menjernihkan klaim.
+## Yang SUDAH Selesai (E1–E5) — JANGAN diulang
+- E1: pipeline proposal (Vt 0,1/0,2, fitness F1) → gagal (fitur terlalu sedikit).
+- E2: Vt 0,01/0,015 + fitness AUC-ROC → melompat kompetitif, tapi < baseline.
+- E3: subset 0,25 + threshold tuning → S-2 lewati baseline default.
+- E4: baseline tuned (pembanding adil) + AUC-PR + sweep sensitivitas ACO (pop 40 & β=3 terbaik).
+- E5: gabung pop 40 + β=3 + subset 0,3 → **model terbaik** (di atas).
+- Temuan mantap: **jumlah semut tidak berpengaruh**; subset besar → diminishing returns &
+  mendekati baseline (kehilangan nilai reduksi fitur); plafon dibatasi representasi.
 
 ---
 
-## 4. [PRIORITAS 2] Angkat framing "robustness & efisiensi" sebagai kontribusi
-**Alasan:** temuan train-vs-test menunjukkan ACO-SVM overfit jauh lebih ringan (gap ~0,10
-vs ~0,16–0,20) dengan **10% fitur**. Ini kontribusi nyata meski AUC uji absolut sedikit
-lebih rendah.
+## TARGET BERIKUTNYA — Eksperimen 6 (menunggu ACC Bu Angel)
 
-**Usulan:** laporkan secara eksplisit: (a) gap train-uji per model, (b) jumlah fitur,
-(c) AUC uji. Narasi: "ACO-SVM mencapai AUC kompetitif dengan model jauh lebih ringkas &
-generalis." **Effort:** kecil (analisis/penulisan, data sudah ada di `final_evaluation.csv`).
+**Tujuan:** menembus plafon AUC-ROC ~0,85 yang dibatasi Morgan FP, dengan mengganti/menambah
+**representasi fitur**. Tiga komponen yang saling nyambung:
 
----
+1. **Representasi — molecular descriptors (RDKit ~200 deskriptor fisikokimia).**
+   - **WAJIB:** `StandardScaler` (deskriptor kontinu, skala beda) + bersihkan NaN/inf.
+   - Mulai dari **descriptors-only vs Morgan-FP-only** (perbandingan head-to-head, **notebook
+     terpisah** sesuai arahan pembimbing) → kalau menjanjikan, baru **hybrid** (gabungan).
+   - ACO malah lebih relevan di descriptors (banyak fitur redundan/berkorelasi).
 
-## 5. [PRIORITAS 3] Eksplorasi parameter/tuning (disetujui pembimbing)
-- **Parameter ACO fleksibel:** variasikan iterasi, β, ρ, ukuran subset → kumpulkan
-  banyak percobaan, pilih terbaik (arahan pembimbing).
-- **Tuning selain GridSearch:** RandomizedSearchCV / Bayesian (Optuna) → lebih cepat,
-  ruang parameter lebih luas.
-- Jumlah semut terbukti tidak berpengaruh → tidak prioritas.
+2. **Tuning — Bayesian optimization (Optuna) menggantikan Grid Search** untuk hyperparameter
+   SVM. Lebih efisien untuk ruang parameter lebih luas. **Hanya untuk SVM**, BUKAN parameter
+   ACO (parameter ACO tetap pop 40 + β=3 dari E4/E5).
 
-**Effort:** kecil–sedang. **Catatan:** lakukan setelah §1–§2 supaya baseline pembanding
-sudah kuat.
+3. **Metrik/objektif — optimasi ke AUC-PR (`average_precision`)**, bukan AUC-ROC — karena
+   fokus kasus ini deteksi minoritas toksik. Ini sekaligus mengganti scoring saat ini
+   (E2–E5 pakai `roc_auc` di fitness ACO & Grid Search).
 
----
-
-## 6. [CADANGAN] Metode alternatif (bila §1–§4 belum cukup)
-Pembimbing mengizinkan (judul bisa disesuaikan, belum ada SK). Bila ACO tetap tak bisa
-≥ baseline:
-- **BACO** (ACO biner, seperti referensi utama Dan et al.): jumlah fitur ditentukan
-  optimasi, bukan dipatok. Berpeluang menyamai baseline sambil tetap menyeleksi.
-- **GWO / PSO** sebagai pembanding metaheuristik.
-- **Wajib notebook terpisah** per metode (arahan pembimbing: "colab A ACO, colab B BACO").
-
-Keputusan penulis saat ini: **tetap ACO**; ini cadangan terakhir.
+> **Catatan:** re-tune AUC-PR yang "murah" (cukup ganti scoring Grid Search di subset E5 yang
+> sudah ada) sengaja **TIDAK** dikerjakan terpisah — digabung ke E6 agar tidak mubazir.
 
 ---
 
-## Rekomendasi urutan
-1. **§1 + §2 + §3** sebagai **Eksperimen 3** (perbesar subset + threshold tuning +
-   baseline tuned) — paling mungkin membuat ACO-SVM ≥ baseline sekaligus F1 membaik.
-2. Angkat framing **§4** apa pun hasilnya (sudah jadi nilai tambah).
-3. **§5** untuk memperbanyak percobaan (arahan pembimbing).
-4. **§6** hanya bila mentok.
+## Menunggu Keputusan Bu Angel (2 hal yang menentukan arah E6)
 
-> Catatan lingkungan: jalankan via VSCode + kernel `.venv`; **jangan** install `jupyter`
-> penuh (kena Long Path Windows) — cukup `ipykernel` (**pin < 7**). Full run headless via
-> `nbconvert` (± 3 jam untuk notebook 03 pada i5-10300H, N_JOBS=6). Notebook 02 & 05
-> cepat (bisa di-run ulang tanpa mengulang 03/04).
+1. **Definisi berhasil:** cukup unggul vs baseline **default** (sudah tercapai), atau harus
+   unggul vs baseline **tuned** juga?
+   - Jika cukup vs default / atau AUC-PR jadi patokan → **sudah menang**, E6 opsional/penguat.
+   - Jika harus kalahkan baseline tuned di AUC-ROC → **E6 (descriptors) wajib**.
+2. **Metrik headline:** tetap AUC-ROC, atau AUC-PR (lebih cocok untuk data imbalance)?
+   - Jika AUC-PR → E6 optimasi ke `average_precision`; kalau AUC-ROC tetap dominan, sesuaikan.
+
+Jangan mulai E6 sebelum dua hal ini jelas (hindari mengerjakan yang ternyata tidak diminta).
+
+---
+
+## Catatan Lingkungan / Cara Run (laptop Windows)
+- Jalankan via **VSCode + kernel `.venv`**. **JANGAN** install `jupyter` penuh (kena Long Path
+  Windows) — cukup **`ipykernel` (pin < 7)**.
+- Full run headless via **`nbconvert`**. Notebook 03 (ACO) ± 3 jam pada i5-10300H, `N_JOBS=6`;
+  notebook 02 & 05 cepat (bisa di-run ulang tanpa mengulang 03/04).
+- ACO adalah tahap terberat. Untuk E6 (descriptors + Bayesian), benchmark kecil dulu sebelum
+  full run. Di MacBook M3 8GB: Grid Search/analisis ringan boleh; run ACO penuh lebih baik di Windows 16GB.
+- Semua `random_state = 42`. Simpan tiap eksperimen ke `experiment trial/experiment N/` + `RINGKASAN.md`
+  (format self-contained: pipeline nb01→05 + hasil + temuan + limitasi).
