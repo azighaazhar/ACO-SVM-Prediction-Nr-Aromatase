@@ -1,0 +1,373 @@
+<title>Perbandingan Performa ACO-SVM — E1&ndash;E5</title>
+
+<style>
+  .viz-root {
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --grid:           #e1e0d9;
+    --axis:           #c3c2b7;
+    --accent:         #2a78d6;
+    --accent-wash:    rgba(42,120,214,0.10);
+    --context-1:      #6b6a63;  /* baseline tuned */
+    --context-2:      #b3b1a8;  /* baseline default */
+    --border:         rgba(11,11,11,0.10);
+    --tooltip-bg:      #0b0b0b;
+    --tooltip-text:    #ffffff;
+    --status-serious: #ec835a;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      --surface-1:      #1a1a19;
+      --page:           #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --grid:           #2c2c2a;
+      --axis:           #383835;
+      --accent:         #3987e5;
+      --accent-wash:    rgba(57,135,229,0.14);
+      --context-1:      #9a988f;
+      --context-2:      #5a594f;
+      --border:         rgba(255,255,255,0.10);
+      --tooltip-bg:      #ffffff;
+      --tooltip-text:    #0b0b0b;
+    }
+  }
+
+  .viz-root {
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 28px 24px 48px;
+    max-width: 1440px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+  .viz-root * { box-sizing: border-box; }
+
+  .header { margin-bottom: 24px; }
+  .header h1 { font-size: 20px; font-weight: 650; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .header p { font-size: 13px; color: var(--text-secondary); margin: 0; }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px 18px;
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 14.5px; font-weight: 650; margin: 0 0 12px; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0 2px; font-size: 12px; color: var(--text-secondary); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  svg { display: block; overflow: visible; font-family: inherit; }
+  .axis-label { fill: var(--text-muted); font-size: 11px; }
+  .axis-line { stroke: var(--axis); stroke-width: 1; }
+  .gridline { stroke: var(--grid); stroke-width: 1; }
+  .direct-label { fill: var(--text-primary); font-size: 12px; font-weight: 650; }
+  .cat-label { fill: var(--text-secondary); font-size: 11px; font-weight: 600; }
+  .foot-label { fill: var(--text-muted); font-size: 9.5px; }
+
+  .hit-target { fill: transparent; cursor: pointer; }
+  .bar-fill { transition: opacity 0.12s ease; }
+  .bar-fill:hover, .bar-fill.hovered { opacity: 0.8; }
+
+  .tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--tooltip-bg); color: var(--tooltip-text);
+    font-size: 12px; line-height: 1.5; padding: 7px 10px; border-radius: 8px;
+    opacity: 0; transition: opacity 0.1s ease; z-index: 10; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .t-value { font-weight: 700; }
+  .tooltip .t-key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+
+  .caption { font-size: 11.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.5; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.02em; }
+  td.num { font-variant-numeric: tabular-nums; }
+  tr.highlight td { background: var(--accent-wash); }
+  tr.highlight td:first-child { border-left: 2px solid var(--accent); font-weight: 650; }
+  tr.baseline-row td:first-child { font-weight: 650; }
+  td .muted { color: var(--text-muted); }
+  .table-wrap { overflow-x: auto; }
+
+  .footer-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 4px; }
+  .gap-flag { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+  .gap-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--status-serious); flex-shrink: 0; }
+</style>
+
+<div class="viz-root">
+
+  <div class="header">
+    <h1>Perbandingan Performa ACO-SVM — Eksperimen 1&ndash;5</h1>
+    <p>Prediksi toksisitas NR-aromatase. Semua angka dari data uji, seluruh eksperimen sudah selesai.</p>
+  </div>
+
+  <!-- TABLE A: full comparison -->
+  <div class="card">
+    <h2>Tabel A &mdash; Konfigurasi &amp; Hasil per Eksperimen</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Eksperimen</th>
+            <th>Vt (fitur VT)</th>
+            <th>Semut</th>
+            <th>&beta;</th>
+            <th>Subset ACO (fitur)</th>
+            <th>Metrik objektif</th>
+            <th>AUC-ROC</th>
+            <th>AUC-PR</th>
+            <th>F1</th>
+            <th>Gap train&ndash;uji</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>E1</td>
+            <td class="num">0,1 / 0,2 (29/10)</td>
+            <td class="num">20 / 30</td>
+            <td class="num">2</td>
+            <td class="num">0,10 (3/1)</td>
+            <td>F1 (fitness ACO + Grid Search)</td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num">0,161</td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+          </tr>
+          <tr>
+            <td>E2</td>
+            <td class="num">0,01 / 0,015 (512/320)</td>
+            <td class="num">20 / 30</td>
+            <td class="num">2</td>
+            <td class="num">0,10 (51/32)</td>
+            <td>AUC-ROC (fitness ACO + Grid Search)</td>
+            <td class="num">0,782</td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num">0,242</td>
+            <td class="num">0,100</td>
+          </tr>
+          <tr>
+            <td>E3</td>
+            <td class="num">0,01 / 0,015 (512/320)</td>
+            <td class="num">20 / 30</td>
+            <td class="num">2</td>
+            <td class="num">0,25 (128/80)</td>
+            <td>AUC-ROC (fitness ACO + Grid Search)</td>
+            <td class="num">0,828</td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num">0,336</td>
+            <td class="num">0,077</td>
+          </tr>
+          <tr>
+            <td>E4<span class="muted">*</span></td>
+            <td class="num">0,01 / 0,015 (512/320)</td>
+            <td class="num">20 / 30</td>
+            <td class="num">2</td>
+            <td class="num">0,25 (128/80)</td>
+            <td>AUC-ROC (fitness ACO + Grid Search)</td>
+            <td class="num">0,828</td>
+            <td class="num">0,408</td>
+            <td class="num">0,336</td>
+            <td class="num">0,077</td>
+          </tr>
+          <tr class="highlight">
+            <td>E5</td>
+            <td class="num">0,01 / 0,015 (512/320)</td>
+            <td class="num">40</td>
+            <td class="num">3</td>
+            <td class="num">0,30 (154/96)</td>
+            <td>AUC-ROC (fitness ACO + Grid Search)</td>
+            <td class="num">0,836</td>
+            <td class="num">0,465</td>
+            <td class="num">0,444</td>
+            <td class="num">0,137</td>
+          </tr>
+          <tr class="baseline-row">
+            <td>Baseline default</td>
+            <td class="num">0,015 (320)</td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num">semua fitur VT (tanpa ACO)</td>
+            <td><span class="muted">&mdash; (parameter default, tanpa tuning)</span></td>
+            <td class="num">0,822</td>
+            <td class="num">0,432</td>
+            <td class="num">0,496</td>
+            <td class="num"><span class="gap-flag"><span class="gap-dot"></span>0,174</span></td>
+          </tr>
+          <tr class="baseline-row">
+            <td>Baseline tuned</td>
+            <td class="num">0,015 (320)</td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num"><span class="muted">&mdash;</span></td>
+            <td class="num">semua fitur VT (tanpa ACO)</td>
+            <td>AUC-ROC (Grid Search saja, tanpa ACO)</td>
+            <td class="num">0,847</td>
+            <td class="num">0,293</td>
+            <td class="num">0,339</td>
+            <td class="num">0,102</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">* E4 = model E3 (tanpa ACO baru). F1 pada ambang 0,5. Baseline di Vt&nbsp;=&nbsp;0,015 (menyamai E5); skenario terbaik E2&ndash;E4 ada di Vt&nbsp;=&nbsp;0,01. Gap train&ndash;uji = AUC train &minus; AUC uji; <span class="gap-flag"><span class="gap-dot"></span>tanda</span> = gap terbesar.</p>
+  </div>
+
+  <!-- CHART: AUC-ROC & F1 grouped -->
+  <div class="card">
+    <h2>AUC-ROC, AUC-PR &amp; F1 &mdash; ACO-SVM per Eksperimen vs Baseline</h2>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>ACO-SVM (E1&ndash;E5, skenario terbaik)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--context-2)"></span>Baseline default</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--context-1)"></span>Baseline tuned</div>
+    </div>
+    <div style="position:relative">
+      <svg id="chartGrouped" viewBox="0 0 1320 340" width="100%" height="340" role="img" aria-label="Diagram batang AUC-ROC, AUC-PR, dan F1 per eksperimen dan baseline"></svg>
+      <div class="tooltip" id="tipGrouped"></div>
+    </div>
+    <p class="caption">E1 belum ada AUC-ROC (masih F1); E1&ndash;E3 belum ada AUC-PR. E4 = model E3 (warna pudar). F1 pada ambang 0,5. Baseline di Vt&nbsp;=&nbsp;0,015 (menyamai E5).</p>
+  </div>
+
+  <p class="footer-note">experiment trial/experiment 1&ndash;5 &middot; random_state = 42</p>
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function cssVar(root, name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+  const root = document.querySelector(".viz-root");
+
+  function renderGroupedChart(svgId, tipId, groups, yMax, yStep) {
+    const svg = document.getElementById(svgId);
+    const tooltip = document.getElementById(tipId);
+    const W = 1320, H = 340;
+    const padL = 40, padR = 16, padT = 16, padB = 60;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    function yScale(v) { return padT + plotH - (v / yMax) * plotH; }
+
+    // gridlines + y ticks (one shared axis for both groups)
+    for (let t = 0; t <= yMax + 1e-9; t += yStep) {
+      const y = yScale(t);
+      svg.appendChild(el("line", { x1: padL, x2: W - padR, y1: y, y2: y, class: "gridline" }));
+      const lbl = el("text", { x: padL - 8, y: y + 4, class: "axis-label", "text-anchor": "end" });
+      lbl.textContent = t.toFixed(1);
+      svg.appendChild(lbl);
+    }
+    svg.appendChild(el("line", { x1: padL, x2: padL, y1: padT, y2: padT + plotH, class: "axis-line" }));
+    svg.appendChild(el("line", { x1: padL, x2: W - padR, y1: padT + plotH, y2: padT + plotH, class: "axis-line" }));
+
+    const groupGap = 40;
+    const groupW = (plotW - groupGap * (groups.length - 1)) / groups.length;
+    const barW = 40, barGap = 8;
+    const n = groups[0].bars.length;
+    const contentW = n * barW + (n - 1) * barGap;
+    const innerPad = (groupW - contentW) / 2;
+
+    groups.forEach(function (g, gi) {
+      const groupX0 = padL + gi * (groupW + groupGap);
+
+      // group title, below individual bar labels
+      const gLabel = el("text", {
+        x: groupX0 + groupW / 2, y: padT + plotH + 44, class: "cat-label", "text-anchor": "middle"
+      });
+      gLabel.style.fontSize = "12.5px";
+      gLabel.textContent = g.name;
+      svg.appendChild(gLabel);
+
+      g.bars.forEach(function (it, i) {
+        const x = groupX0 + innerPad + i * (barW + barGap);
+        const cx = x + barW / 2;
+
+        const clabel = el("text", { x: cx, y: padT + plotH + 15, class: "foot-label", "text-anchor": "middle" });
+        clabel.textContent = it.label;
+        svg.appendChild(clabel);
+
+        if (it.value === null) {
+          svg.appendChild(el("rect", {
+            x: x, y: padT, width: barW, height: plotH,
+            fill: "none", stroke: cssVar(root, "--axis"), "stroke-width": 1,
+            "stroke-dasharray": "3,3", rx: 4, ry: 4, opacity: 0.5
+          }));
+          return;
+        }
+
+        const yTop = yScale(it.value);
+        const barH = (padT + plotH) - yTop;
+        const rect = el("rect", {
+          x: x, y: yTop, width: barW, height: Math.max(barH, 0),
+          rx: 4, ry: 4, fill: it.color, class: "bar-fill",
+          opacity: it.dim ? 0.45 : 1
+        });
+        svg.appendChild(rect);
+
+        const lbl = el("text", { x: cx, y: yTop - 6, class: "direct-label", "text-anchor": "middle" });
+        lbl.style.fontSize = "10.5px";
+        lbl.textContent = it.value.toFixed(2);
+        svg.appendChild(lbl);
+
+        const hit = el("rect", { x: x - 2, y: padT, width: barW + 4, height: plotH, class: "hit-target" });
+        hit.addEventListener("pointerenter", function (evt) { rect.classList.add("hovered"); showTip(evt); });
+        hit.addEventListener("pointermove", function (evt) { showTip(evt); });
+        hit.addEventListener("pointerleave", function () { rect.classList.remove("hovered"); tooltip.classList.remove("visible"); });
+        svg.appendChild(hit);
+
+        function showTip(evt) {
+          const parentRect = svg.parentElement.getBoundingClientRect();
+          tooltip.innerHTML =
+            '<span class="t-key" style="background:' + it.color + '"></span>' +
+            it.fullLabel + " &middot; " + g.name +
+            '<br><span class="t-value">' + it.value.toFixed(3) + "</span>";
+          tooltip.style.left = (evt.clientX - parentRect.left + 12) + "px";
+          tooltip.style.top = (evt.clientY - parentRect.top - 34) + "px";
+          tooltip.classList.add("visible");
+        }
+      });
+    });
+  }
+
+  const accent = cssVar(root, "--accent");
+  const ctx1 = cssVar(root, "--context-1");
+  const ctx2 = cssVar(root, "--context-2");
+
+  function bars(values) {
+    const meta = [
+      { label: "E1", fullLabel: "Eksperimen 1" },
+      { label: "E2", fullLabel: "Eksperimen 2" },
+      { label: "E3", fullLabel: "Eksperimen 3" },
+      { label: "E4", fullLabel: "Eksperimen 4 (= model E3)", dim: true },
+      { label: "E5", fullLabel: "Eksperimen 5" },
+      { label: "Def", fullLabel: "Baseline default", color: ctx2 },
+      { label: "Tuned", fullLabel: "Baseline tuned", color: ctx1 }
+    ];
+    return meta.map(function (m, i) {
+      return {
+        label: m.label, fullLabel: m.fullLabel,
+        value: values[i],
+        color: m.color || accent,
+        dim: !!m.dim
+      };
+    });
+  }
+
+  renderGroupedChart("chartGrouped", "tipGrouped", [
+    { name: "AUC-ROC", bars: bars([null, 0.782, 0.828, 0.828, 0.836, 0.822, 0.847]) },
+    { name: "AUC-PR", bars: bars([null, null, null, 0.408, 0.465, 0.432, 0.293]) },
+    { name: "F1", bars: bars([0.161, 0.242, 0.336, 0.336, 0.444, 0.496, 0.339]) }
+  ], 1.0, 0.2);
+})();
+</script>
