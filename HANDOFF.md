@@ -40,40 +40,105 @@ Perbandingan (AUC-ROC uji):
 
 ---
 
-## TARGET BERIKUTNYA — Eksperimen 6 (menunggu ACC Bu Angel)
+## Benchmark Eksternal (hasil riset, di luar proposal — Juli 2026)
 
-**Tujuan:** menembus plafon AUC-ROC ~0,85 yang dibatasi Morgan FP, dengan mengganti/menambah
-**representasi fitur**. Tiga komponen yang saling nyambung:
+Proposal cuma mengutip **Dan et al. 2025** (BACO+SVM, Tox21 NR-Aromatase, AUC = **0,6856**) —
+ini **sudah dilewati sejak E2** (AUC ≥ 0,78). Riset tambahan menemukan benchmark lain yang
+**jauh lebih berat**, di luar scope proposal:
 
-1. **Representasi — molecular descriptors (RDKit ~200 deskriptor fisikokimia).**
-   - **WAJIB:** `StandardScaler` (deskriptor kontinu, skala beda) + bersihkan NaN/inf.
-   - Mulai dari **descriptors-only vs Morgan-FP-only** (perbandingan head-to-head, **notebook
-     terpisah** sesuai arahan pembimbing) → kalau menjanjikan, baru **hybrid** (gabungan).
-   - ACO malah lebih relevan di descriptors (banyak fitur redundan/berkorelasi).
+| Sumber | Metode | AUC NR-Aromatase |
+|---|---|---|
+| Dan et al. 2025 (di proposal) | BACO + SVM | 0,6856 |
+| Tox21 Challenge asli (2015) | DeepTox | 0,834 |
+| **Reproducible Leaderboard 2025** (arXiv 2511.14744) | DeepTox (re-eval) | **0,928** |
+| — | Random Forest | 0,917 |
+| — | XGBoost | 0,912 |
+| — | Graph Isomorphism Network | 0,906 |
+| — | TabPFN | 0,898 |
+| — | Self-Normalizing NN | 0,896 |
+| — | Chemprop | 0,873 |
+| — | GPT-OSS 120B | 0,829 |
 
-2. **Tuning — Bayesian optimization (Optuna) menggantikan Grid Search** untuk hyperparameter
-   SVM. Lebih efisien untuk ruang parameter lebih luas. **Hanya untuk SVM**, BUKAN parameter
-   ACO (parameter ACO tetap pop 40 + β=3 dari E4/E5).
-
-3. **Metrik/objektif — optimasi ke AUC-PR (`average_precision`)**, bukan AUC-ROC — karena
-   fokus kasus ini deteksi minoritas toksik. Ini sekaligus mengganti scoring saat ini
-   (E2–E5 pakai `roc_auc` di fitness ACO & Grid Search).
-
-> **Catatan:** re-tune AUC-PR yang "murah" (cukup ganti scoring Grid Search di subset E5 yang
-> sudah ada) sengaja **TIDAK** dikerjakan terpisah — digabung ke E6 agar tidak mubazir.
+Model terbaik kita (E5 = 0,836; Baseline tuned = 0,847) **di atas** Dan et al. & DeepTox 2015,
+tapi **di bawah** hampir semua metode di leaderboard 2025 (RF/XGBoost/GNN — beda keluarga
+metode dari SVM, wajar SVM kalah dari ensemble/GNN di data fingerprint). **Belum jelas mana
+yang dimaksud Bu Angel sebagai "jurnal utama"** — lihat pertanyaan pending di bawah.
 
 ---
 
-## Menunggu Keputusan Bu Angel (2 hal yang menentukan arah E6)
+## TARGET BERIKUTNYA — Eksperimen 6 (menunggu ACC & jawaban Bu Angel)
 
-1. **Definisi berhasil:** cukup unggul vs baseline **default** (sudah tercapai), atau harus
-   unggul vs baseline **tuned** juga?
-   - Jika cukup vs default / atau AUC-PR jadi patokan → **sudah menang**, E6 opsional/penguat.
-   - Jika harus kalahkan baseline tuned di AUC-ROC → **E6 (descriptors) wajib**.
-2. **Metrik headline:** tetap AUC-ROC, atau AUC-PR (lebih cocok untuk data imbalance)?
-   - Jika AUC-PR → E6 optimasi ke `average_precision`; kalau AUC-ROC tetap dominan, sesuaikan.
+**Tujuan:** menembus plafon AUC-ROC ~0,85 yang dibatasi Morgan FP, dengan menambah
+**representasi fitur** (hybrid). Rencana final, dijalankan **sequential** (bukan digabung
+sekaligus) supaya efek representasi & metrik bisa dianalisis terpisah:
 
-Jangan mulai E6 sebelum dua hal ini jelas (hindari mengerjakan yang ternyata tidak diminta).
+### E6-v1 — Hybrid representation, metrik tetap AUC-ROC (jalan duluan)
+1. **Representasi: Hybrid** = Morgan FP (2048-bit) + **RDKit molecular descriptors** (~200
+   fitur fisikokimia: MolWeight, LogP, TPSA, cincin aromatik, H-donor/acceptor, dll),
+   digabung jadi satu ruang fitur. **Langsung hybrid, TIDAK perlu descriptors-only terpisah**
+   dulu — hybrid itu superset, lebih efisien (hemat 1 run ACO penuh), dan kontribusi
+   descriptors vs Morgan FP tetap bisa dianalisis dari fitur mana yang dipilih ACO nantinya.
+   - **WAJIB teknis:** `StandardScaler` **hanya ke kolom descriptors** (kontinu, skala beda-beda)
+     — JANGAN scale kolom Morgan FP (biner 0/1, harus tetap apa adanya). Bersihkan NaN/inf
+     dari hasil RDKit descriptor calculator.
+   - Boleh tetap satu notebook (bukan notebook terpisah) — cukup modifikasi tahap preprocessing
+     untuk hitung+scale+concat descriptors setelah fingerprint. Aturan "notebook terpisah"
+     dari pembimbing berlaku untuk beda **algoritma** (ACO vs BACO/GWO/PSO), bukan beda
+     representasi fitur dalam satu pipeline ACO-SVM yang sama.
+2. **Metrik/objektif: tetap AUC-ROC** (fitness ACO + Grid Search) — SAMA seperti E5, supaya
+   E6-v1 bisa dibandingkan apple-to-apple langsung ke E5 (satu-satunya variabel yang berubah
+   = representasi fitur).
+3. **Parameter ACO: tetap** pop 40, β=3, ρ=0,5, 100 iterasi, subset_frac ~0,25–0,3 (hasil
+   optimal dari E4/E5 — jangan sweep ulang pop/subset, sudah diminishing returns).
+4. **Tuning SVM: Bayesian optimization (Optuna)** menggantikan Grid Search — lebih efisien
+   untuk ruang parameter yang mungkin lebih luas di fitur hybrid. Hanya untuk hyperparameter
+   SVM, BUKAN parameter ACO.
+5. **PENTING — baseline juga harus hybrid:** bikin **Baseline default (hybrid)** & **Baseline
+   tuned (hybrid)** baru (SVM di semua fitur hybrid, tanpa ACO) sebagai pembanding. Baseline
+   Morgan-only (E1–E5) TIDAK adil dibandingkan ke ACO-SVM hybrid, karena baseline lama tidak
+   pernah punya akses ke descriptors. Baseline hybrid ini murah (cuma Grid Search/Bayesian,
+   tidak perlu ACO).
+6. Benchmark hasil E6-v1 (AUC-ROC) terhadap: E5, Baseline default (hybrid), Baseline tuned
+   (hybrid), dan tabel benchmark eksternal di atas.
+
+### E6-v2 — lanjutan bersyarat, HANYA jika hasil E6-v1 sudah dilihat dulu
+Kalau setelah E6-v1 masih relevan untuk dicoba (tergantung hasil v1 + jawaban Bu Angel soal
+metrik headline):
+1. **Representasi: sama** (hybrid, dari E6-v1) — supaya efek metrik terisolasi dari efek
+   representasi.
+2. **Metrik/objektif: ganti ke F1 atau AUC-PR** (`average_precision`) di fitness ACO + tuning
+   SVM — perlu run ACO ulang dari nol (bukan sekadar ganti scoring Grid Search) karena fitur
+   yang dipilih ACO ikut berubah kalau sinyal fitness-nya beda.
+3. **Baseline hybrid WAJIB di-re-tune ulang** pakai metrik yang sama (F1/AUC-PR), supaya adil
+   — jangan bandingkan ACO-SVM yang dioptimasi metrik baru ke baseline yang masih dioptimasi
+   AUC-ROC lama.
+
+### Bonus murah — bisa dikerjakan kapan saja, TIDAK butuh run ACO baru
+Re-score subset **Morgan-only E5 yang sudah ada** (154/96 fitur) pakai Grid Search dengan
+scoring F1/`average_precision` (bukan `roc_auc`) — cuma butuh Grid Search ulang (menit, bukan
+jam), kasih data poin tambahan murah tanpa nunggu ACO. Baseline Morgan-only juga bisa di-re-tune
+serupa untuk pembanding.
+
+---
+
+## Menunggu Keputusan/Klarifikasi Bu Angel (sebelum mulai E6)
+
+1. **"Jurnal utama" yang mana persis?** Ada 2 kandidat dengan kesulitan sangat beda (lihat
+   tabel benchmark eksternal di atas):
+   - Dan et al. 2025 (0,6856) → **sudah dilewati sejak E2**, E6 jadi opsional/penguat saja.
+   - Leaderboard Tox21 2025 (RF/XGBoost/GNN, 0,87–0,93) → **belum tercapai**, target sangat berat
+     untuk pendekatan berbasis SVM.
+2. **F1 untuk apa persis?** Sebagai objektif optimasi (ganti AUC-ROC di fitness ACO + tuning),
+   atau cukup dilaporkan sebagai metrik evaluasi tambahan (sudah dilaporkan sejak awal)?
+3. **Definisi berhasil vs baseline tuned:** cukup unggul vs baseline **default** (sudah
+   tercapai sejak E3/E5), atau harus vs baseline **tuned** juga (belum tercapai di AUC-ROC,
+   tercapai di AUC-PR)?
+
+Konfirmasi: **baseline boleh di-re-tune ulang kalau ada perubahan metrik** — sudah disepakati,
+lakukan ke semua model yang dibandingkan supaya adil, bukan cuma ke ACO-SVM.
+
+Jangan mulai E6-v2 (ganti metrik) sebelum poin 2 & 3 jelas. E6-v1 (hybrid representation, tetap
+AUC-ROC) boleh langsung jalan karena tidak bergantung ke jawaban-jawaban di atas.
 
 ---
 
@@ -82,7 +147,11 @@ Jangan mulai E6 sebelum dua hal ini jelas (hindari mengerjakan yang ternyata tid
   Windows) — cukup **`ipykernel` (pin < 7)**.
 - Full run headless via **`nbconvert`**. Notebook 03 (ACO) ± 3 jam pada i5-10300H, `N_JOBS=6`;
   notebook 02 & 05 cepat (bisa di-run ulang tanpa mengulang 03/04).
-- ACO adalah tahap terberat. Untuk E6 (descriptors + Bayesian), benchmark kecil dulu sebelum
+- ACO adalah tahap terberat. Untuk E6 (hybrid + Bayesian), benchmark kecil dulu sebelum
   full run. Di MacBook M3 8GB: Grid Search/analisis ringan boleh; run ACO penuh lebih baik di Windows 16GB.
 - Semua `random_state = 42`. Simpan tiap eksperimen ke `experiment trial/experiment N/` + `RINGKASAN.md`
   (format self-contained: pipeline nb01→05 + hasil + temuan + limitasi).
+- **Dependency baru buat E6:** `optuna` (Bayesian tuning) belum ada di `requirements.txt` —
+  tambahkan (`pip install optuna`) saat mulai implementasi. RDKit descriptor generator
+  (`rdkit.Chem.Descriptors` / `rdkit.ML.Descriptors.MoleculeDescriptors`) sudah tercakup di
+  `rdkit` yang sudah terpasang, tidak perlu paket baru untuk itu.
