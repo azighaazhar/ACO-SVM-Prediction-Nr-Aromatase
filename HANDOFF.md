@@ -6,7 +6,28 @@ Baca dua itu untuk detail.
 
 ---
 
-## Posisi Saat Ini (setelah Eksperimen 5 — model terbaik)
+## Posisi Terkini (setelah Eksperimen 6-v1 — MODEL TERBAIK & TERJUJUR)
+
+**E6-v1: data DIBERSIHKAN (kebocoran 29,8%→0) + representasi HYBRID (FP + descriptors) + Bayesian tuning.**
+Model terbaik = **S-1** (Vt 0,01, rbf, **213 fitur**): **AUC-ROC uji 0,866**, AUC-PR 0,340, overfit nol.
+
+| AUC-ROC uji (data bersih) | S-1 (Vt0,01) | S-2 (Vt0,015) |
+|---|---|---|
+| Baseline default | 0,860 | 0,859 |
+| Baseline tuned | 0,851 | 0,851 |
+| **ACO-SVM (E6-v1)** | **0,866** ✅ | 0,856 |
+
+- ✅ **ACO-SVM > baseline TUNED di KEDUA skenario (2/2)** — membalik cerita E4/E5.
+- ✅ S-1 menang vs SEMUA baseline; menang AUC-PR (0,340 vs 0,265); gap CV-uji −0,006 (overfit nol).
+- ⚠️ Uji kecil (51 aktif) → selisih +0,005..+0,015 **dalam rentang noise**; perlu multi-seed.
+- ⚠️ Angka **TAK sebanding langsung ke E1–E5** (dataset beda karena dibersihkan; E5 dulu bocor 30%).
+- Detail & arsip: `experiment trial/experiment 6-v1/` (notebook + HTML + model + kode).
+
+**Menunggu review user** sebelum E6-v2 (hybrid + metrik F1/AUC-PR), descriptor-only, PaDEL.
+
+---
+
+## Posisi Sebelumnya (Eksperimen 5 — model terbaik FP-only, data masih kotor)
 
 Model ACO-SVM terbaik = **Eksperimen 5, skenario S-2** (Vt 0,015, kernel rbf, **96 fitur**):
 - **AUC-ROC uji 0,836** · **AUC-PR 0,465** · F1 0,444 (ambang default).

@@ -3,7 +3,7 @@
 Living document: progres eksekusi, hasil tiap eksperimen, keputusan desain,
 kekurangan + penyebab, arahan pembimbing, dan langkah berikutnya.
 
-**Terakhir diperbarui:** 12 Juli 2026 (setelah Eksperimen 3 — subset diperbesar + threshold tuning)
+**Terakhir diperbarui:** 25 Juli 2026 (setelah Eksperimen 6-v1 — data bersih + hybrid FP+descriptors)
 **Environment:** Windows 11, Python 3.12.4 (venv `.venv`), VSCode + `ipykernel 6.31.0`.
 Full run headless via `nbconvert` (`N_JOBS=6`). Library: numpy, pandas, scikit-learn,
 rdkit, matplotlib, seaborn.
@@ -29,6 +29,12 @@ rdkit, matplotlib, seaborn.
 >   Model terbaik **S-2: AUC uji 0,836** (96 fitur) → menang vs baseline default (+0,014), nyaris
 >   menyamai baseline tuned (−0,011, dalam noise), dan **MENANG di AUC-PR** (0,465 vs 0,293) +
 >   overfit rendah. Naik dari E3 (S-1 0,809→0,824, S-2 0,826→0,836).
+> - **Eksperimen 6-v1** (DATA DIBERSIHKAN — kebocoran 29,8%→0 — + representasi **HYBRID**
+>   FP+descriptors + Bayesian tuning): **HASIL TERBAIK & TERJUJUR.** ACO-SVM **mengalahkan
+>   baseline TUNED di kedua skenario (2/2)**; S-1 **AUC 0,866** (menang vs SEMUA baseline) +
+>   AUC-PR 0,340 (vs tuned 0,265) + overfit nol (gap CV-uji −0,006), pakai 213 fitur.
+>   Membalik cerita E4/E5 (dulu ACO-SVM < baseline tuned). CATATAN: uji kecil (51 aktif) →
+>   selisih dalam noise; angka TAK sebanding langsung ke E1–E5 (dataset beda karena dibersihkan).
 > - Arsip lengkap tiap eksperimen ada di folder `experiment trial/`.
 > - Usulan perbaikan lanjutan ada di **HANDOFF.md**.
 

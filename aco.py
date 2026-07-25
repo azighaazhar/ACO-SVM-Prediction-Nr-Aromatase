@@ -93,6 +93,7 @@ class ACOFeatureSelector:
         cv_folds=5,
         random_state=None,
         n_jobs=1,
+        patience=None,
         verbose=True,
     ):
         self.n_ants = n_ants
@@ -107,6 +108,7 @@ class ACOFeatureSelector:
         self.cv_folds = cv_folds
         self.random_state = random_state
         self.n_jobs = n_jobs
+        self.patience = patience
         self.verbose = verbose
 
     # ------------------------------------------------------------------ #
@@ -170,7 +172,7 @@ class ACOFeatureSelector:
         tau = np.full(n_features, float(self.tau0))
         # Informasi heuristik: mutual information fitur -> label (dihitung sekali)
         mi = mutual_info_classif(
-            X, y, discrete_features=True, random_state=self.random_state
+            X, y, discrete_features="auto", random_state=self.random_state
         )
         eta = mi.astype(float)
         if eta.max() > 0:
@@ -180,6 +182,7 @@ class ACOFeatureSelector:
         best_subset = None
         best_score = -np.inf
         history = []
+        no_improve = 0
 
         # --- Loop iterasi (Algorithm 1, baris 2-13) ---
         for it in range(self.n_iterations):
@@ -206,6 +209,9 @@ class ACOFeatureSelector:
             if iter_best_score > best_score:
                 best_score = iter_best_score
                 best_subset = iter_best_subset.copy()
+                no_improve = 0
+            else:
+                no_improve += 1
 
             # Baris 12: update feromon (Persamaan 2 & 3) -- elitist
             tau *= (1.0 - self.rho)          # evaporasi
@@ -220,8 +226,18 @@ class ACOFeatureSelector:
                     f"|subset|={subset_size}"
                 )
 
+            # Early stopping: berhenti bila tak membaik selama `patience` iterasi
+            if self.patience is not None and no_improve >= self.patience:
+                if self.verbose:
+                    print(
+                        f"  >> Early stop di iterasi {it + 1} "
+                        f"(tak membaik {self.patience} iterasi berturut-turut)."
+                    )
+                break
+
         self.best_subset_ = best_subset
         self.best_score_ = best_score
         self.history_ = history
         self.subset_size_ = subset_size
+        self.n_iter_run_ = len(history)
         return self

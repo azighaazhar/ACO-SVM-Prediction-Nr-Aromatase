@@ -1,3 +1,3 @@
-scenario,vt,aco_config,n_ants,n_features_vt,subset_size,best_cv_auc,runtime_sec
-S-1,0.01,ACO-best,40,512,154,0.8631987518743912,9217.8913392
-S-2,0.015,ACO-best,40,320,96,0.8613108061590957,6074.588801600003
+scenario,vt,n_features_hybrid,n_fp_kept,subset_size,best_cv_auc,n_iter_run,runtime_sec
+S-1,0.01,710,510,213,0.846697694669281,39,3185.8711205
+S-2,0.015,534,334,160,0.8600787224752043,74,4393.050207299995
