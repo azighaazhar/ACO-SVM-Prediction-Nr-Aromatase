@@ -1,0 +1,3 @@
+scenario,best_kernel,best_cv_auc,best_params,n_features
+S-1,sigmoid,0.8176723468212771,"{'kernel': 'sigmoid', 'C': 102.58419813948073, 'class_weight': 'balanced', 'gamma': 0.00030878963341516707}",153
+S-2,rbf,0.79425088215906,"{'kernel': 'rbf', 'C': 62.05594228357887, 'class_weight': 'balanced', 'gamma': 0.00015008741793664013}",100

@@ -1,0 +1,2 @@
+vt,kernel,n_features,cv_auc,auc_test,auc_pr,f1,params
+,rbf,200,0.8571799385312578,0.8486709829745633,0.2554330641994395,0.2709677419354839,"{'kernel': 'rbf', 'C': 0.3161214915036843, 'class_weight': 'balanced', 'gamma': 0.0009118312395260639}"

@@ -1,0 +1,2 @@
+scenario,best_kernel,best_cv_auc,best_params,n_features
+S-1,rbf,0.8441741827911124,"{'kernel': 'rbf', 'C': 3.777179652885674, 'class_weight': 'balanced', 'gamma': 0.0008205754661148523}",60

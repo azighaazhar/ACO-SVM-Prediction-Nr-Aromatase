@@ -35,6 +35,10 @@ rdkit, matplotlib, seaborn.
 >   AUC-PR 0,340 (vs tuned 0,265) + overfit nol (gap CV-uji −0,006), pakai 213 fitur.
 >   Membalik cerita E4/E5 (dulu ACO-SVM < baseline tuned). CATATAN: uji kecil (51 aktif) →
 >   selisih dalam noise; angka TAK sebanding langsung ke E1–E5 (dataset beda karena dibersihkan).
+> - **Eksperimen 6 ablation REPRESENTASI** (data bersih, AUC-ROC, config identik): **Hybrid (v1)
+>   0,866 > Descriptor-only (v2) 0,835 > FP-only (v3) 0,811.** Temuan: descriptor SENDIRI > FP
+>   SENDIRI (fisikokimia > substruktur untuk aromatase); hybrid gabungan = terbaik. ACO-SVM paling
+>   menonjol di hybrid (menang vs baseline tuned 2/2); di FP-only S-2 menang; di desc-only ACO < baseline.
 > - Arsip lengkap tiap eksperimen ada di folder `experiment trial/`.
 > - Usulan perbaikan lanjutan ada di **HANDOFF.md**.
 

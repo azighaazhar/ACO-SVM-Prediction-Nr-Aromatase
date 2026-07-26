@@ -23,7 +23,18 @@ Model terbaik = **S-1** (Vt 0,01, rbf, **213 fitur**): **AUC-ROC uji 0,866**, AU
 - ⚠️ Angka **TAK sebanding langsung ke E1–E5** (dataset beda karena dibersihkan; E5 dulu bocor 30%).
 - Detail & arsip: `experiment trial/experiment 6-v1/` (notebook + HTML + model + kode).
 
-**Menunggu review user** sebelum E6-v2 (hybrid + metrik F1/AUC-PR), descriptor-only, PaDEL.
+### Ablation Representasi (E6-v1 vs v2 vs v3 — data bersih, AUC-ROC, config identik)
+| Representasi | AUC uji | AUC-PR | ACO-SVM vs baseline tuned |
+|--------------|---------|--------|---------------------------|
+| **v1 Hybrid** (FP+desc) | **0,866** 🥇 | 0,340 | **menang 2/2** |
+| v2 Descriptor-only | 0,835 🥈 | 0,281 | kalah (−0,014) |
+| v3 FP-only (clean) | 0,811 🥉 | 0,233 | S-2 menang, S-1 kalah |
+
+**Urutan: Hybrid > Descriptor-only > FP-only.** Temuan: descriptor sendiri > FP sendiri
+(sifat fisikokimia lebih informatif dari substruktur); hybrid gabungan = terbaik & tempat ACO paling
+menonjol. Detail: `experiment trial/experiment 6-v2 (...)` & `6-v3 (...)`.
+
+**Menunggu review user** sebelum lanjut (scoring F1/AUC-PR, atau PaDEL descriptors).
 
 ---
 

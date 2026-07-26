@@ -32,6 +32,19 @@ def build_hybrid(X_train, X_test, n_fp, vt_threshold):
     return Xtr, Xte, tr_fp.shape[1]
 
 
+def build_fp_only(X_train, X_test, n_fp, vt_threshold):
+    """Representasi FP-only: hanya Morgan FP (biner) + Variance Threshold (fit di latih)."""
+    vt = VarianceThreshold(vt_threshold).fit(X_train[:, :n_fp])
+    return (vt.transform(X_train[:, :n_fp]).astype(np.float64),
+            vt.transform(X_test[:, :n_fp]).astype(np.float64))
+
+
+def build_descriptor_only(X_train, X_test, n_fp):
+    """Representasi descriptor-only: hanya descriptors (kontinu) + StandardScaler (fit di latih)."""
+    sc = StandardScaler().fit(X_train[:, n_fp:])
+    return (sc.transform(X_train[:, n_fp:]), sc.transform(X_test[:, n_fp:]))
+
+
 def best_f1_threshold(scores, y_true):
     """Ambang yang memaksimalkan F1 (dipilih dari skor CV latih, anti bocor)."""
     prec, rec, thr = precision_recall_curve(y_true, scores)
