@@ -1,0 +1,2 @@
+scenario,vt,n_features,kernel,params,cv_auc,auc_test
+S-1,0.01,307,rbf,"{""kernel"": ""rbf"", ""C"": 0.2930535674948368, ""class_weight"": ""balanced"", ""gamma"": 0.021051939241199757}",0.8751636577350104,0.8699357108199902

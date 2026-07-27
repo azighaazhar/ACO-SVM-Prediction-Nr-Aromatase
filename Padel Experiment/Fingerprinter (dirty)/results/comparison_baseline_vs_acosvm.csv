@@ -1,0 +1,2 @@
+scenario,baseline_default_auc,baseline_tuned_auc,acosvm_auc,delta_vs_default,delta_vs_tuned,acosvm_auc_pr,baseline_tuned_auc_pr
+S-1,0.8516,0.8754,0.8699,0.0183,-0.0055,0.5013,0.4897
