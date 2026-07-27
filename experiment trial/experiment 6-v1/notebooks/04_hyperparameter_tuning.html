@@ -7803,7 +7803,7 @@ a.anchor-link {
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="04-%E2%80%94-Hyperparameter-Tuning-(Bayesian-/-Optuna)-%E2%80%94-E6-Hybrid">04 — Hyperparameter Tuning (Bayesian / Optuna) — E6 Hybrid<a class="anchor-link" href="#04-%E2%80%94-Hyperparameter-Tuning-(Bayesian-/-Optuna)-%E2%80%94-E6-Hybrid">¶</a></h1><p>Tuning SVM (kernel, C, gamma, degree) dengan <strong>Bayesian optimization (Optuna/TPE)</strong> menggantikan
-Grid Search, scoring <strong>AUC-ROC</strong> 5-fold CV, pada subset fitur hybrid hasil ACO tiap skenario.
+Bayesian (Optuna/TPE), scoring <strong>AUC-ROC</strong> 5-fold CV, pada subset fitur hybrid hasil ACO tiap skenario.
 Model terbaik disimpan (<code>.joblib</code>).</p>
 </div>
 </div>
@@ -7867,8 +7867,8 @@ Model terbaik disimpan (<code>.joblib</code>).</p>
     <span class="n">joblib</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">est</span><span class="p">,</span><span class="n">MODELS_DIR</span><span class="o">/</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">_best.joblib"</span><span class="p">)</span>
     <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"scenario"</span><span class="p">:</span><span class="n">s</span><span class="p">,</span><span class="s2">"best_kernel"</span><span class="p">:</span><span class="n">est</span><span class="o">.</span><span class="n">kernel</span><span class="p">,</span><span class="s2">"best_cv_auc"</span><span class="p">:</span><span class="n">cvauc</span><span class="p">,</span><span class="s2">"best_params"</span><span class="p">:</span><span class="nb">str</span><span class="p">(</span><span class="n">params</span><span class="p">),</span><span class="s2">"n_features"</span><span class="p">:</span><span class="nb">len</span><span class="p">(</span><span class="n">sub</span><span class="p">)})</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  --&gt; </span><span class="si">{</span><span class="n">est</span><span class="o">.</span><span class="n">kernel</span><span class="si">}</span><span class="s2"> | cv_auc </span><span class="si">{</span><span class="n">cvauc</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">params</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="n">best_df</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">);</span> <span class="n">best_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">RESULTS_DIR</span><span class="o">/</span><span class="s2">"gridsearch_best.csv"</span><span class="p">,</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Tersimpan results/gridsearch_best.csv + model .joblib"</span><span class="p">);</span> <span class="n">best_df</span>
+<span class="n">best_df</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">);</span> <span class="n">best_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">RESULTS_DIR</span><span class="o">/</span><span class="s2">"bayesian_best.csv"</span><span class="p">,</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Tersimpan results/bayesian_best.csv + model .joblib"</span><span class="p">);</span> <span class="n">best_df</span>
 </pre></div>
 </div>
 </div>
@@ -7908,7 +7908,7 @@ Model terbaik disimpan (<code>.joblib</code>).</p>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>  --&gt; rbf | cv_auc 0.8640 | {'kernel': 'rbf', 'C': 0.7418326030440884, 'class_weight': 'balanced', 'gamma': 0.001593439379752143}
 
-Tersimpan results/gridsearch_best.csv + model .joblib
+Tersimpan results/bayesian_best.csv + model .joblib
 </pre>
 </div>
 </div>

@@ -54,7 +54,7 @@ seperti E5) supaya efek representasi terisolasi. **Hasil terbaik & terjujur dari
 - `notebooks/` — 5 notebook (`.ipynb` berisi output + `.html` beku untuk presentasi)
 - `models/` — `S-1_best.joblib`, `S-2_best.joblib` (model final, tinggal `joblib.load`)
 - `aco.py`, `e6utils.py` — kode inti (ACO + hybrid + Bayesian)
-- CSV: `baseline.csv`, `baseline_tuned.csv`, `aco_summary.csv`, `gridsearch_best.csv`,
+- CSV: `baseline.csv`, `baseline_tuned.csv`, `aco_summary.csv`, `bayesian_best.csv`,
   `final_evaluation.csv`, `comparison_baseline_vs_acosvm.csv`
 - PNG: `confusion_matrices`, `comparison_auc`, `roc_pr_curves`, `cv_boxplot`, `aco_convergence`
 
