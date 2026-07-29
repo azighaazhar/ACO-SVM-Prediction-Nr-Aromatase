@@ -7796,27 +7796,28 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3286eaa6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8f72cfc1">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="RANGKUMAN-MASTER-%E2%80%94-Perjalanan-Eksperimen-ACO-SVM-(E1--%3E-E6)">RANGKUMAN MASTER — Perjalanan Eksperimen ACO-SVM (E1 -&gt; E6)<a class="anchor-link" href="#RANGKUMAN-MASTER-%E2%80%94-Perjalanan-Eksperimen-ACO-SVM-(E1--%3E-E6)">¶</a></h1><p>Satu tabel rekap <strong>model ACO-SVM terbaik tiap eksperimen</strong>: representasi fitur, kondisi data,
-perubahan kunci, parameter, dan performa (AUC-ROC uji, AUC-PR, F1) + apakah mengalahkan baseline.</p>
-<p>Dikompilasi dari <code>final_evaluation.csv</code> + <code>comparison_baseline_vs_acosvm.csv</code> tiap folder di
-<code>experiment trial/</code>.</p>
+<h1 id="MASTER-COMPARISON-%E2%80%94-ACO-SVM-(RDKit-vs-PaDEL)">MASTER COMPARISON — ACO-SVM (RDKit vs PaDEL)<a class="anchor-link" href="#MASTER-COMPARISON-%E2%80%94-ACO-SVM-(RDKit-vs-PaDEL)">¶</a></h1><p>Rekap model <strong>ACO-SVM terbaik</strong> tiap eksperimen. <strong>Perbedaan utama antar dua tabel =
+tool ekstraksi fitur:</strong></p>
+<ul>
+<li><strong>TABEL 1</strong> — ekstraksi <strong>RDKit</strong> (<code>experiment trial</code>, E1-E6): Morgan FP / descriptor / hybrid</li>
+<li><strong>TABEL 2</strong> — ekstraksi <strong>PaDEL</strong> (<code>Padel Experiment</code>): PaDEL Fingerprinter 1024-bit</li>
+</ul>
+<p>Kolom <code>Verdict</code> = posisi ACO-SVM vs baseline (menang / kalah / catatan).</p>
 <blockquote>
-<p><strong>PENTING soal keterbandingan:</strong> E1-E5 pakai <strong>data KOTOR</strong> (ada kebocoran train/test 29,8%),
-E6 pakai <strong>data BERSIH</strong> (kebocoran 0). Jadi <strong>angka E6 TIDAK bisa dibandingkan langsung</strong>
-ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</code>).</p>
-<p>Kolom parameter ACO: <strong>VT</strong> (variance threshold), <strong>Pop</strong> (jumlah semut), <strong>Beta</strong> (bobot heuristik),
-<strong>Subset</strong> (subset_frac). Konstan di semua eksperimen: alpha=1, rho=0,5, iterasi maks=100.</p>
+<p><strong>Keterbandingan:</strong> E1-E5 &amp; <code>dirty</code> = data KOTOR (kebocoran → angka optimis). E6 &amp; clean =
+data bersih. <code>clean-RDKit</code> (5.570 molekul) = himpunan IDENTIK E6 → paling adil dibandingkan.
+Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 </blockquote>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bd150c65">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=8d4d9bee">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7825,43 +7826,26 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">"display.max_columns"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-<span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">"display.width"</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">"display.max_columns"</span><span class="p">,</span> <span class="kc">None</span><span class="p">);</span> <span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">"display.width"</span><span class="p">,</span> <span class="mi">240</span><span class="p">)</span>
 
-<span class="c1"># Model ACO-SVM TERBAIK tiap eksperimen (dari final_evaluation.csv masing-masing)</span>
-<span class="c1"># Konstan semua eksperimen: alpha=1, rho=0,5, iterasi maks=100.</span>
-<span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E1"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Kotor"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,1"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"20/30"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,1"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"F1"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"GridSearch"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-1"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"poly"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.161</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"GAGAL - ACO kalah baseline (dF1 -0,14)"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E2"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Kotor"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,01"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"20/30"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,1"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"GridSearch"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-1"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">51</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"rbf"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.782</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.212</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"Kalah baseline (-0,05), tapi overfit jauh lebih rendah"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E3"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Kotor"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,015"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"20/30"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,25"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"GridSearch"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-2"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"rbf"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.826</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.408</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"TEROBOSAN - S-2 lewati baseline default (+0,004)"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E4"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Kotor"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,01"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"20/40"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="s2">"2/3"</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,25"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"GridSearch"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-3"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"rbf"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.828</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="mf">0.208</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.291</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"Sensitivitas; menang default, kalah tuned; pop40 &amp; beta3 optimal"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E5"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Kotor"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,015"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"40"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,3"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"GridSearch"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-2"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">96</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"rbf"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.836</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="mf">0.465</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.408</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"Terbaik FP-only: menang default +0,014 &amp; AUC-PR; kalah tuned -0,011"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E6-v1"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Bersih"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,01"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"40"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,3"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"Bayesian"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-1"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">213</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"rbf (C=1, g=0,0014)"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.866</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="mf">0.340</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.329</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"TERBAIK &amp; TERJUJUR - menang SEMUA baseline (vs tuned +0,015)"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E6-v2"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"Descriptor-only"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Bersih"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"-"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"40"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,3"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"Bayesian"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-1"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"rbf"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.835</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="mf">0.281</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.273</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"Kalah baseline tuned (-0,014); VT tak dipakai (tak ada FP)"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E6-v3"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"FP-only (bersih)"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Bersih"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,01"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"40"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,3"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"Bayesian"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-1"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">153</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"sigmoid"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.811</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="mf">0.233</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.276</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"S-2 (rbf) menang baseline; S-1 kalah - representasi terlemah"</span><span class="p">),</span>
-    <span class="nb">dict</span><span class="p">(</span><span class="n">Exp</span><span class="o">=</span><span class="s2">"E6-v1 (grid)"</span><span class="p">,</span> <span class="n">Representasi</span><span class="o">=</span><span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="n">Data</span><span class="o">=</span><span class="s2">"Bersih"</span><span class="p">,</span> <span class="n">VT</span><span class="o">=</span><span class="s2">"0,01"</span><span class="p">,</span> <span class="n">Pop</span><span class="o">=</span><span class="s2">"40"</span><span class="p">,</span> <span class="n">Beta</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">Subset</span><span class="o">=</span><span class="s2">"0,3"</span><span class="p">,</span>
-         <span class="n">Fitness</span><span class="o">=</span><span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="n">Tuning</span><span class="o">=</span><span class="s2">"GridSearch"</span><span class="p">,</span> <span class="n">Skenario</span><span class="o">=</span><span class="s2">"S-1"</span><span class="p">,</span> <span class="n">Fitur</span><span class="o">=</span><span class="mi">213</span><span class="p">,</span> <span class="n">Kernel</span><span class="o">=</span><span class="s2">"rbf (C=1, g=0,001)"</span><span class="p">,</span>
-         <span class="n">AUC_uji</span><span class="o">=</span><span class="mf">0.863</span><span class="p">,</span> <span class="n">AUC_PR</span><span class="o">=</span><span class="mf">0.339</span><span class="p">,</span> <span class="n">F1</span><span class="o">=</span><span class="mf">0.333</span><span class="p">,</span> <span class="n">Verdict</span><span class="o">=</span><span class="s2">"Grid ~ Bayesian (selisih -0,003) - hasil E6-v1 robust"</span><span class="p">),</span>
+<span class="n">COLS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Eksperimen"</span><span class="p">,</span> <span class="s2">"Representasi"</span><span class="p">,</span> <span class="s2">"Data"</span><span class="p">,</span> <span class="s2">"VT"</span><span class="p">,</span> <span class="s2">"Pop"</span><span class="p">,</span> <span class="s2">"Beta"</span><span class="p">,</span> <span class="s2">"Subset"</span><span class="p">,</span> <span class="s2">"Fitness"</span><span class="p">,</span>
+        <span class="s2">"Tuning"</span><span class="p">,</span> <span class="s2">"Fitur"</span><span class="p">,</span> <span class="s2">"Kernel"</span><span class="p">,</span> <span class="s2">"AUC_uji"</span><span class="p">,</span> <span class="s2">"AUC_PR"</span><span class="p">,</span> <span class="s2">"F1_tuned"</span><span class="p">,</span> <span class="s2">"Verdict"</span><span class="p">]</span>
+
+<span class="c1"># ================= TABEL 1: Ekstraksi RDKit (experiment trial E1-E6) =================</span>
+<span class="n">rdkit_rows</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"E1"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"F1"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"poly"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.161</span><span class="p">,</span> <span class="s2">"GAGAL - kalah baseline (dF1 -0,14)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E2"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">51</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.782</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.212</span><span class="p">,</span> <span class="s2">"Kalah baseline (-0,05); overfit lebih rendah"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E3"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,015"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,25"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.826</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.408</span><span class="p">,</span> <span class="s2">"MENANG baseline default (+0,004)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E4"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"20/40"</span><span class="p">,</span> <span class="s2">"2/3"</span><span class="p">,</span> <span class="s2">"0,25"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.828</span><span class="p">,</span> <span class="mf">0.208</span><span class="p">,</span> <span class="mf">0.291</span><span class="p">,</span> <span class="s2">"Menang default, kalah tuned"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E5"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,015"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">96</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.836</span><span class="p">,</span> <span class="mf">0.465</span><span class="p">,</span> <span class="mf">0.408</span><span class="p">,</span> <span class="s2">"Menang default +0,014 &amp; AUC-PR; kalah tuned"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v1"</span><span class="p">,</span> <span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">213</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.866</span><span class="p">,</span> <span class="mf">0.340</span><span class="p">,</span> <span class="mf">0.329</span><span class="p">,</span> <span class="s2">"TERBAIK - menang SEMUA baseline"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v2"</span><span class="p">,</span> <span class="s2">"Descriptor-only"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.835</span><span class="p">,</span> <span class="mf">0.281</span><span class="p">,</span> <span class="mf">0.273</span><span class="p">,</span> <span class="s2">"Kalah baseline tuned (-0,014)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v3"</span><span class="p">,</span> <span class="s2">"Morgan FP-only"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"sigmoid"</span><span class="p">,</span> <span class="mf">0.811</span><span class="p">,</span> <span class="mf">0.233</span><span class="p">,</span> <span class="mf">0.276</span><span class="p">,</span> <span class="s2">"S-2 menang baseline; S-1 kalah"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v1 (grid)"</span><span class="p">,</span> <span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">213</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.863</span><span class="p">,</span> <span class="mf">0.339</span><span class="p">,</span> <span class="mf">0.333</span><span class="p">,</span> <span class="s2">"Sanity: Grid ~ Bayesian (-0,003)"</span><span class="p">),</span>
 <span class="p">]</span>
-
-<span class="n">master</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
-<span class="n">master</span>
+<span class="n">rdkit_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rdkit_rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">COLS</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"TABEL 1 - Ekstraksi RDKit (experiment trial E1-E6)"</span><span class="p">)</span>
+<span class="n">rdkit_df</span>
 </pre></div>
 </div>
 </div>
@@ -7871,6 +7855,13 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
 </div>
 <div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>TABEL 1 - Ekstraksi RDKit (experiment trial E1-E6)
+</pre>
+</div>
+</div>
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
 <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1]:</div>
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
@@ -7892,7 +7883,7 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <thead>
 <tr style="text-align: right;">
 <th></th>
-<th>Exp</th>
+<th>Eksperimen</th>
 <th>Representasi</th>
 <th>Data</th>
 <th>VT</th>
@@ -7901,12 +7892,11 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <th>Subset</th>
 <th>Fitness</th>
 <th>Tuning</th>
-<th>Skenario</th>
 <th>Fitur</th>
 <th>Kernel</th>
 <th>AUC_uji</th>
 <th>AUC_PR</th>
-<th>F1</th>
+<th>F1_tuned</th>
 <th>Verdict</th>
 </tr>
 </thead>
@@ -7922,13 +7912,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,1</td>
 <td>F1</td>
 <td>GridSearch</td>
-<td>S-1</td>
 <td>3</td>
 <td>poly</td>
 <td>NaN</td>
 <td>NaN</td>
 <td>0.161</td>
-<td>GAGAL - ACO kalah baseline (dF1 -0,14)</td>
+<td>GAGAL - kalah baseline (dF1 -0,14)</td>
 </tr>
 <tr>
 <th>1</th>
@@ -7941,13 +7930,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,1</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
-<td>S-1</td>
 <td>51</td>
 <td>rbf</td>
 <td>0.782</td>
 <td>NaN</td>
 <td>0.212</td>
-<td>Kalah baseline (-0,05), tapi overfit jauh lebi...</td>
+<td>Kalah baseline (-0,05); overfit lebih rendah</td>
 </tr>
 <tr>
 <th>2</th>
@@ -7960,13 +7948,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,25</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
-<td>S-2</td>
 <td>80</td>
 <td>rbf</td>
 <td>0.826</td>
 <td>NaN</td>
 <td>0.408</td>
-<td>TEROBOSAN - S-2 lewati baseline default (+0,004)</td>
+<td>MENANG baseline default (+0,004)</td>
 </tr>
 <tr>
 <th>3</th>
@@ -7979,13 +7966,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,25</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
-<td>S-3</td>
 <td>128</td>
 <td>rbf</td>
 <td>0.828</td>
 <td>0.208</td>
 <td>0.291</td>
-<td>Sensitivitas; menang default, kalah tuned; pop...</td>
+<td>Menang default, kalah tuned</td>
 </tr>
 <tr>
 <th>4</th>
@@ -7998,13 +7984,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
-<td>S-2</td>
 <td>96</td>
 <td>rbf</td>
 <td>0.836</td>
 <td>0.465</td>
 <td>0.408</td>
-<td>Terbaik FP-only: menang default +0,014 &amp; AUC-P...</td>
+<td>Menang default +0,014 &amp; AUC-PR; kalah tuned</td>
 </tr>
 <tr>
 <th>5</th>
@@ -8017,13 +8002,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
-<td>S-1</td>
 <td>213</td>
-<td>rbf (C=1, g=0,0014)</td>
+<td>rbf</td>
 <td>0.866</td>
 <td>0.340</td>
 <td>0.329</td>
-<td>TERBAIK &amp; TERJUJUR - menang SEMUA baseline (vs...</td>
+<td>TERBAIK - menang SEMUA baseline</td>
 </tr>
 <tr>
 <th>6</th>
@@ -8036,18 +8020,17 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
-<td>S-1</td>
 <td>60</td>
 <td>rbf</td>
 <td>0.835</td>
 <td>0.281</td>
 <td>0.273</td>
-<td>Kalah baseline tuned (-0,014); VT tak dipakai ...</td>
+<td>Kalah baseline tuned (-0,014)</td>
 </tr>
 <tr>
 <th>7</th>
 <td>E6-v3</td>
-<td>FP-only (bersih)</td>
+<td>Morgan FP-only</td>
 <td>Bersih</td>
 <td>0,01</td>
 <td>40</td>
@@ -8055,13 +8038,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
-<td>S-1</td>
 <td>153</td>
 <td>sigmoid</td>
 <td>0.811</td>
 <td>0.233</td>
 <td>0.276</td>
-<td>S-2 (rbf) menang baseline; S-1 kalah - represe...</td>
+<td>S-2 menang baseline; S-1 kalah</td>
 </tr>
 <tr>
 <th>8</th>
@@ -8074,13 +8056,12 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
-<td>S-1</td>
 <td>213</td>
-<td>rbf (C=1, g=0,001)</td>
+<td>rbf</td>
 <td>0.863</td>
 <td>0.339</td>
 <td>0.333</td>
-<td>Grid ~ Bayesian (selisih -0,003) - hasil E6-v1...</td>
+<td>Sanity: Grid ~ Bayesian (-0,003)</td>
 </tr>
 </tbody>
 </table>
@@ -8089,7 +8070,18 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=b345c68d">
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d49ea60f">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="TABEL-2-%E2%80%94-Ekstraksi-PaDEL-(Padel-Experiment)">TABEL 2 — Ekstraksi PaDEL (Padel Experiment)<a class="anchor-link" href="#TABEL-2-%E2%80%94-Ekstraksi-PaDEL-(Padel-Experiment)">¶</a></h2>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e2cd90cc">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8097,20 +8089,18 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Export ke CSV + Markdown supaya bisa dipakai di luar notebook</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="n">OUT</span> <span class="o">=</span> <span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span>
-<span class="n">master</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">df_to_md</span><span class="p">(</span><span class="n">df</span><span class="p">):</span>
-    <span class="n">cols</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
-    <span class="n">out</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"| "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cols</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">,</span> <span class="s2">"|"</span> <span class="o">+</span> <span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">" --- "</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">cols</span><span class="p">))</span> <span class="o">+</span> <span class="s2">"|"</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
-        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"| "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">""</span> <span class="k">if</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="n">c</span><span class="p">])</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="n">c</span><span class="p">])</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
-
-<span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">df_to_md</span><span class="p">(</span><span class="n">master</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"Tersimpan: master_comparison.csv &amp; master_comparison.md"</span><span class="p">)</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">padel_rows</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"dirty (v1)"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (bocor)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.870</span><span class="p">,</span> <span class="mf">0.501</span><span class="p">,</span> <span class="mf">0.505</span><span class="p">,</span> <span class="s2">"Menang tuned - TAPI angka bocor (belum pisah leak)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"dirty v2"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (leak dipisah)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.839</span><span class="p">,</span> <span class="mf">0.422</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"AUC test BERSIH (non-bocor); GroupKFold + max_iter 10k"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"dirty v2"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (leak dipisah)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.861</span><span class="p">,</span> <span class="mf">0.435</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"MENANG baseline di test bersih (+0,02)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-PaDEL"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std PaDEL)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.805</span><span class="p">,</span> <span class="mf">0.374</span><span class="p">,</span> <span class="mf">0.407</span><span class="p">,</span> <span class="s2">"Kalah baseline tipis; menang AUC-PR"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-PaDEL"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std PaDEL)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.819</span><span class="p">,</span> <span class="mf">0.400</span><span class="p">,</span> <span class="mf">0.417</span><span class="p">,</span> <span class="s2">"MENANG baseline (+0,002) &amp; AUC-PR"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-RDKit"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std RDKit)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.839</span><span class="p">,</span> <span class="mf">0.311</span><span class="p">,</span> <span class="mf">0.423</span><span class="p">,</span> <span class="s2">"KALAH baseline (-0,02); menang efisiensi fitur"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-RDKit"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std RDKit)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.840</span><span class="p">,</span> <span class="mf">0.294</span><span class="p">,</span> <span class="mf">0.376</span><span class="p">,</span> <span class="s2">"KALAH baseline (0,860); menang efisiensi (-70</span><span class="si">% f</span><span class="s2">itur)"</span><span class="p">),</span>
+<span class="p">]</span>
+<span class="n">padel_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">padel_rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">COLS</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"TABEL 2 - Ekstraksi PaDEL. Catatan: dirty v2 pakai auc_test 'bersih' (non-bocor) + max_iter 10k."</span><span class="p">)</span>
+<span class="n">padel_df</span>
 </pre></div>
 </div>
 </div>
@@ -8123,33 +8113,262 @@ ke E1-E5 (dataset beda). Bandingkan dalam kelompok yang sama (kolom <code>Data</
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Tersimpan: master_comparison.csv &amp; master_comparison.md
+<pre>TABEL 2 - Ekstraksi PaDEL. Catatan: dirty v2 pakai auc_test 'bersih' (non-bocor) + max_iter 10k.
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child jp-OutputArea-executeResult">
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[2]:</div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Eksperimen</th>
+<th>Representasi</th>
+<th>Data</th>
+<th>VT</th>
+<th>Pop</th>
+<th>Beta</th>
+<th>Subset</th>
+<th>Fitness</th>
+<th>Tuning</th>
+<th>Fitur</th>
+<th>Kernel</th>
+<th>AUC_uji</th>
+<th>AUC_PR</th>
+<th>F1_tuned</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>dirty (v1)</td>
+<td>PaDEL FP</td>
+<td>Kotor (bocor)</td>
+<td>0,01</td>
+<td>40</td>
+<td>3</td>
+<td>0,3</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>307</td>
+<td>rbf</td>
+<td>0.870</td>
+<td>0.501</td>
+<td>0.505</td>
+<td>Menang tuned - TAPI angka bocor (belum pisah l...</td>
+</tr>
+<tr>
+<th>1</th>
+<td>dirty v2</td>
+<td>PaDEL FP</td>
+<td>Kotor (leak dipisah)</td>
+<td>0,01</td>
+<td>40</td>
+<td>3</td>
+<td>0,15</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>153</td>
+<td>rbf</td>
+<td>0.839</td>
+<td>0.422</td>
+<td>NaN</td>
+<td>AUC test BERSIH (non-bocor); GroupKFold + max_...</td>
+</tr>
+<tr>
+<th>2</th>
+<td>dirty v2</td>
+<td>PaDEL FP</td>
+<td>Kotor (leak dipisah)</td>
+<td>0,01</td>
+<td>40</td>
+<td>3</td>
+<td>0,3</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>307</td>
+<td>rbf</td>
+<td>0.861</td>
+<td>0.435</td>
+<td>NaN</td>
+<td>MENANG baseline di test bersih (+0,02)</td>
+</tr>
+<tr>
+<th>3</th>
+<td>clean-PaDEL</td>
+<td>PaDEL FP</td>
+<td>Bersih (std PaDEL)</td>
+<td>0,01</td>
+<td>40</td>
+<td>3</td>
+<td>0,15</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>153</td>
+<td>rbf</td>
+<td>0.805</td>
+<td>0.374</td>
+<td>0.407</td>
+<td>Kalah baseline tipis; menang AUC-PR</td>
+</tr>
+<tr>
+<th>4</th>
+<td>clean-PaDEL</td>
+<td>PaDEL FP</td>
+<td>Bersih (std PaDEL)</td>
+<td>0,01</td>
+<td>40</td>
+<td>3</td>
+<td>0,3</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>307</td>
+<td>rbf</td>
+<td>0.819</td>
+<td>0.400</td>
+<td>0.417</td>
+<td>MENANG baseline (+0,002) &amp; AUC-PR</td>
+</tr>
+<tr>
+<th>5</th>
+<td>clean-RDKit</td>
+<td>PaDEL FP</td>
+<td>Bersih (std RDKit)</td>
+<td>0,01</td>
+<td>40</td>
+<td>3</td>
+<td>0,15</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>153</td>
+<td>rbf</td>
+<td>0.839</td>
+<td>0.311</td>
+<td>0.423</td>
+<td>KALAH baseline (-0,02); menang efisiensi fitur</td>
+</tr>
+<tr>
+<th>6</th>
+<td>clean-RDKit</td>
+<td>PaDEL FP</td>
+<td>Bersih (std RDKit)</td>
+<td>0,01</td>
+<td>40</td>
+<td>3</td>
+<td>0,3</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>307</td>
+<td>rbf</td>
+<td>0.840</td>
+<td>0.294</td>
+<td>0.376</td>
+<td>KALAH baseline (0,860); menang efisiensi (-70%...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cc976d61">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="Export--%3E-CSV-(gabungan)-+-Excel-(2-tabel-bertumpuk)-+-Markdown">Export -&gt; CSV (gabungan) + Excel (2 tabel bertumpuk) + Markdown<a class="anchor-link" href="#Export--%3E-CSV-(gabungan)-+-Excel-(2-tabel-bertumpuk)-+-Markdown">¶</a></h2>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2eed5b79">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="n">OUT</span> <span class="o">=</span> <span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span>
+
+<span class="c1"># CSV gabungan (+ kolom Ekstraksi)</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">rdkit_df</span><span class="o">.</span><span class="n">copy</span><span class="p">();</span> <span class="n">a</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"Ekstraksi"</span><span class="p">,</span> <span class="s2">"RDKit"</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">padel_df</span><span class="o">.</span><span class="n">copy</span><span class="p">();</span> <span class="n">b</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"Ekstraksi"</span><span class="p">,</span> <span class="s2">"PaDEL"</span><span class="p">)</span>
+<span class="n">combined</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">combined</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="c1"># Excel: TABEL 1 di atas, TABEL 2 di bawah (satu sheet)</span>
+<span class="n">sheet</span> <span class="o">=</span> <span class="s2">"Master Comparison"</span>
+<span class="k">with</span> <span class="n">pd</span><span class="o">.</span><span class="n">ExcelWriter</span><span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.xlsx"</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"openpyxl"</span><span class="p">)</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
+    <span class="n">rdkit_df</span><span class="o">.</span><span class="n">to_excel</span><span class="p">(</span><span class="n">writer</span><span class="p">,</span> <span class="n">sheet_name</span><span class="o">=</span><span class="n">sheet</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">startrow</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">start2</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rdkit_df</span><span class="p">)</span> <span class="o">+</span> <span class="mi">5</span>
+    <span class="n">padel_df</span><span class="o">.</span><span class="n">to_excel</span><span class="p">(</span><span class="n">writer</span><span class="p">,</span> <span class="n">sheet_name</span><span class="o">=</span><span class="n">sheet</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">startrow</span><span class="o">=</span><span class="n">start2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">ws</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">sheets</span><span class="p">[</span><span class="n">sheet</span><span class="p">]</span>
+    <span class="n">ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"TABEL 1 - Ekstraksi Fitur: RDKit (experiment trial E1-E6)"</span><span class="p">)</span>
+    <span class="n">ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="n">start2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"TABEL 2 - Ekstraksi Fitur: PaDEL (Padel Experiment)"</span><span class="p">)</span>
+
+<span class="c1"># Markdown gabungan</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_md</span><span class="p">(</span><span class="n">df</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"| "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">,</span> <span class="s2">"|"</span> <span class="o">+</span> <span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">" --- "</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span> <span class="o">+</span> <span class="s2">"|"</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"| "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">""</span> <span class="k">if</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">r</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+<span class="n">md</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"# Master Comparison</span><span class="se">\n\n</span><span class="s2">## TABEL 1 - Ekstraksi RDKit (E1-E6)</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">to_md</span><span class="p">(</span><span class="n">rdkit_df</span><span class="p">)</span>
+      <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">## TABEL 2 - Ekstraksi PaDEL</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">to_md</span><span class="p">(</span><span class="n">padel_df</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">md</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Tersimpan: master_comparison .csv / .xlsx (2 tabel bertumpuk) / .md"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Tersimpan: master_comparison .csv / .xlsx (2 tabel bertumpuk) / .md
 </pre>
 </div>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8fe5cff5">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=230775ca">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Kesimpulan-perjalanan">Kesimpulan perjalanan<a class="anchor-link" href="#Kesimpulan-perjalanan">¶</a></h2><ol>
-<li><strong>E1 (proposal) gagal</strong> - VT terlalu agresif (fitur 1-3), fitness F1 → ACO-SVM kalah telak.</li>
-<li><strong>E2-E5 (perbaikan bertahap, FP-only, data kotor):</strong> ganti fitness ke AUC → melompat kompetitif;
-perbesar subset + pop 40 + beta 3 → <strong>E5 jadi terbaik FP-only</strong> (AUC 0,836, menang AUC-PR).
-Tapi masih kalah tipis vs baseline <strong>tuned</strong> pada AUC-ROC.</li>
-<li><strong>E6 (data bersih + hybrid + Bayesian):</strong> lompatan kualitas &amp; kejujuran.
-<strong>E6-v1 (hybrid) = model terbaik keseluruhan (AUC 0,866), menang SEMUA baseline.</strong></li>
-<li><strong>Ablation representasi (E6):</strong> Hybrid (0,866) &gt; Descriptor-only (0,835) &gt; FP-only (0,811)
-→ descriptor + fingerprint sama-sama perlu; gabungan terbaik.</li>
-<li><strong>Validasi tuning:</strong> Grid ~ Bayesian (0,863 vs 0,866) → hasil bukan artefak metode tuning.</li>
-</ol>
-<p><strong>Langkah berikutnya:</strong> ekstraksi fitur <strong>PaDEL</strong> (descriptor ~1875, lebih sebanding Mordred Dan et al.)
-sebagai representasi alternatif, dengan struktur eksperimen independen (fitur disimpan di folder
-eksperimen sendiri).</p>
+<h2 id="Poin-utama">Poin utama<a class="anchor-link" href="#Poin-utama">¶</a></h2><ul>
+<li><strong>Model terbaik keseluruhan = E6-v1 hybrid (RDKit): AUC 0,866, ACO-SVM menang SEMUA baseline</strong> -&gt; kandidat paper (multi-seed).</li>
+<li><strong>Ekstraksi PaDEL kuat:</strong> di data RDKit-clean, baseline PaDEL (0,860) ~ setara hybrid E6-v1 (0,866) &amp; jauh di atas Morgan fp-only E6-v3 (0,811). PaDEL fingerprint &gt; Morgan fingerprint.</li>
+<li><strong>ACO-SVM menang/kalah tergantung representasi:</strong> menang di hybrid (E6-v1), clean-PaDEL, &amp; dirty v2 (test bersih); kalah di clean-RDKit (fingerprint penuh sudah kuat) &amp; descriptor-only.</li>
+<li><strong>Fitur:</strong> ACO memangkas ke 3-307 (baseline 1022) - argumen efisiensi.</li>
+<li><code>dirty (v1)</code> optimis (kebocoran belum dipisah); <code>dirty v2</code> memisah leak/clean (auc yang ditampilkan = test bersih).</li>
+</ul>
 </div>
 </div>
 </div>
