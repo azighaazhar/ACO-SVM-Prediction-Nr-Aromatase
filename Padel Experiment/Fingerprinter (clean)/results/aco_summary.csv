@@ -1,0 +1,3 @@
+tag,scenario,vt,subset_frac,n_features_vt,subset_size,best_cv_auc,n_iter_run,runtime_sec
+S-1_frac0.15,S-1,0.01,0.15,1022,153,0.7950836417740308,28,1600.6
+S-1_frac0.3,S-1,0.01,0.3,1022,307,0.8012260408452996,42,4800.6
