@@ -7808,7 +7808,18 @@ tool ekstraksi fitur:</strong></p>
 <li><strong>TABEL 1</strong> — ekstraksi <strong>RDKit</strong> (<code>experiment trial</code>, E1-E6): Morgan FP / descriptor / hybrid</li>
 <li><strong>TABEL 2</strong> — ekstraksi <strong>PaDEL</strong> (<code>Padel Experiment</code>): PaDEL Fingerprinter 1024-bit</li>
 </ul>
-<p>Kolom <code>Verdict</code> = posisi ACO-SVM vs baseline (menang / kalah / catatan).</p>
+<p><strong>Semua angka performa (<code>Baseline_Default</code>, <code>Baseline_Tuned</code>, <code>ACO_SVM_AUC_ROC</code>) pakai metrik
+yang SAMA: AUC-ROC di data uji.</strong> Bedanya cuma model &amp; fitur yang dipakai:</p>
+<ul>
+<li><code>Baseline_Default</code> = SVM parameter default (C=1, gamma=scale), <strong>tanpa seleksi fitur</strong> (pakai
+SEMUA fitur mentah/setelah VT) — angka format <code>AUC (jumlah_fitur_baseline, kernel)</code>.</li>
+<li><code>Baseline_Tuned</code> = SVM setelah Bayesian tuning, <strong>tanpa seleksi fitur</strong> (fitur sama kaya
+default di atas) — format sama.</li>
+<li><code>ACO_SVM_AUC_ROC</code> = SVM setelah Bayesian tuning, <strong>DI ATAS subset fitur hasil ACO</strong>
+(kolom <code>Fitur_ACO</code> = jumlah fitur yang dipilih ACO, jauh lebih sedikit dari baseline).</li>
+</ul>
+<p>Kolom <code>Verdict</code> = posisi ACO-SVM vs baseline (menang / kalah / catatan). Baris <strong>emas</strong> =
+pemenang AUC-ROC tertinggi di tabel tsb.</p>
 <blockquote>
 <p><strong>Keterbandingan:</strong> E1-E5 &amp; <code>dirty</code> = data KOTOR (kebocoran → angka optimis). E6 &amp; clean =
 data bersih. <code>clean-RDKit</code> (5.570 molekul) = himpunan IDENTIK E6 → paling adil dibandingkan.
@@ -7829,19 +7840,54 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">"display.max_columns"</span><span class="p">,</span> <span class="kc">None</span><span class="p">);</span> <span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">"display.width"</span><span class="p">,</span> <span class="mi">240</span><span class="p">)</span>
 
 <span class="n">COLS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Eksperimen"</span><span class="p">,</span> <span class="s2">"Representasi"</span><span class="p">,</span> <span class="s2">"Data"</span><span class="p">,</span> <span class="s2">"VT"</span><span class="p">,</span> <span class="s2">"Pop"</span><span class="p">,</span> <span class="s2">"Beta"</span><span class="p">,</span> <span class="s2">"Subset"</span><span class="p">,</span> <span class="s2">"Fitness"</span><span class="p">,</span>
-        <span class="s2">"Tuning"</span><span class="p">,</span> <span class="s2">"Fitur"</span><span class="p">,</span> <span class="s2">"Kernel"</span><span class="p">,</span> <span class="s2">"AUC_uji"</span><span class="p">,</span> <span class="s2">"AUC_PR"</span><span class="p">,</span> <span class="s2">"F1_tuned"</span><span class="p">,</span> <span class="s2">"Verdict"</span><span class="p">]</span>
+        <span class="s2">"Tuning"</span><span class="p">,</span> <span class="s2">"Split"</span><span class="p">,</span> <span class="s2">"CV_Internal"</span><span class="p">,</span> <span class="s2">"Baseline_Default"</span><span class="p">,</span> <span class="s2">"Baseline_Tuned"</span><span class="p">,</span> <span class="s2">"Fitur_ACO"</span><span class="p">,</span>
+        <span class="s2">"Kernel_ACO"</span><span class="p">,</span> <span class="s2">"ACO_SVM_AUC_ROC"</span><span class="p">,</span> <span class="s2">"AUC_PR"</span><span class="p">,</span> <span class="s2">"F1_tuned"</span><span class="p">,</span> <span class="s2">"Delta_vs_Default"</span><span class="p">,</span>
+        <span class="s2">"Delta_vs_Tuned"</span><span class="p">,</span> <span class="s2">"Verdict"</span><span class="p">]</span>
+
+<span class="c1"># Split = metode split train/test (SEMUA eksperimen pakai stratified random split, bukan scaffold).</span>
+<span class="c1"># CV_Internal = strategi K-fold buat fitness ACO &amp; Bayesian tuning -- SEMUA StratifiedKFold,</span>
+<span class="c1"># KECUALI dirty v2 (PaDEL) yang pakai GroupKFold (grup=SMILES, cegah duplikat internal train</span>
+<span class="c1"># menyeberang fold). Dicek langsung ke kode (grep "KFold"), bukan scaffold split -- scaffold</span>
+<span class="c1"># split (Bemis-Murcko) TIDAK dipakai di eksperimen manapun.</span>
+<span class="c1"># Baseline_Default / Baseline_Tuned format: "AUC (fitur, kernel)" -- "-" kalau tidak dihitung.</span>
+<span class="c1"># PENTING (audit ulang, dicek ke baseline.csv/baseline_tuned.csv masing2 eksperimen langsung):</span>
+<span class="c1"># - E1-E5: baseline JUGA sudah lewat VarianceThreshold (BUKAN 2048 mentah!) -- E1=29 (vt0,1),</span>
+<span class="c1">#   E2=512 (vt0,01), E3=320 (vt0,015), E4=512 (vt0,01), E5=320 (vt0,015).</span>
+<span class="c1"># - E6-v1: baseline = 710 fitur (vt0,01, hybrid post-VT) -- BUKAN 1022 (punya PaDEL fingerprint).</span>
+<span class="c1"># Delta_vs_Default/Tuned = ACO_SVM_AUC_ROC - AUC baseline terkait; None kalau baseline tsb tidak ada.</span>
 
 <span class="c1"># ================= TABEL 1: Ekstraksi RDKit (experiment trial E1-E6) =================</span>
 <span class="n">rdkit_rows</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="p">(</span><span class="s2">"E1"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"F1"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"poly"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.161</span><span class="p">,</span> <span class="s2">"GAGAL - kalah baseline (dF1 -0,14)"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E2"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">51</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.782</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.212</span><span class="p">,</span> <span class="s2">"Kalah baseline (-0,05); overfit lebih rendah"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E3"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,015"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,25"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.826</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.408</span><span class="p">,</span> <span class="s2">"MENANG baseline default (+0,004)"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E4"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"20/40"</span><span class="p">,</span> <span class="s2">"2/3"</span><span class="p">,</span> <span class="s2">"0,25"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.828</span><span class="p">,</span> <span class="mf">0.208</span><span class="p">,</span> <span class="mf">0.291</span><span class="p">,</span> <span class="s2">"Menang default, kalah tuned"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E5"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,015"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">96</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.836</span><span class="p">,</span> <span class="mf">0.465</span><span class="p">,</span> <span class="mf">0.408</span><span class="p">,</span> <span class="s2">"Menang default +0,014 &amp; AUC-PR; kalah tuned"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E6-v1"</span><span class="p">,</span> <span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">213</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.866</span><span class="p">,</span> <span class="mf">0.340</span><span class="p">,</span> <span class="mf">0.329</span><span class="p">,</span> <span class="s2">"TERBAIK - menang SEMUA baseline"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E6-v2"</span><span class="p">,</span> <span class="s2">"Descriptor-only"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.835</span><span class="p">,</span> <span class="mf">0.281</span><span class="p">,</span> <span class="mf">0.273</span><span class="p">,</span> <span class="s2">"Kalah baseline tuned (-0,014)"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E6-v3"</span><span class="p">,</span> <span class="s2">"Morgan FP-only"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"sigmoid"</span><span class="p">,</span> <span class="mf">0.811</span><span class="p">,</span> <span class="mf">0.233</span><span class="p">,</span> <span class="mf">0.276</span><span class="p">,</span> <span class="s2">"S-2 menang baseline; S-1 kalah"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"E6-v1 (grid)"</span><span class="p">,</span> <span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="mi">213</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.863</span><span class="p">,</span> <span class="mf">0.339</span><span class="p">,</span> <span class="mf">0.333</span><span class="p">,</span> <span class="s2">"Sanity: Grid ~ Bayesian (-0,003)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E1"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"F1"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,302 (F1; 29, rbf)"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"poly"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.161</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span>
+     <span class="s2">"GAGAL - kalah baseline (dF1 -0,14); metrik F1 bukan AUC"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E2"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,1"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,836 (512, rbf)"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="mi">51</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.782</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.212</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.054</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span>
+     <span class="s2">"Kalah baseline (-0,054); overfit lebih rendah"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E3"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,015"</span><span class="p">,</span> <span class="s2">"20/30"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"0,25"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,822 (320, rbf)"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.826</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.408</span><span class="p">,</span> <span class="mf">0.004</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span>
+     <span class="s2">"MENANG baseline (+0,004)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E4"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"20/40"</span><span class="p">,</span> <span class="s2">"2/3"</span><span class="p">,</span> <span class="s2">"0,25"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,836 (512, rbf)"</span><span class="p">,</span> <span class="s2">"0,854 (512, rbf)"</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.828</span><span class="p">,</span> <span class="mf">0.208</span><span class="p">,</span> <span class="mf">0.291</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.008</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.026</span><span class="p">,</span>
+     <span class="s2">"Kalah default &amp; tuned (koreksi: versi lama salah tulis 'menang default')"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E5"</span><span class="p">,</span> <span class="s2">"Morgan FP"</span><span class="p">,</span> <span class="s2">"Kotor"</span><span class="p">,</span> <span class="s2">"0,015"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,822 (320, rbf)"</span><span class="p">,</span> <span class="s2">"0,847 (320, rbf)"</span><span class="p">,</span> <span class="mi">96</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.836</span><span class="p">,</span> <span class="mf">0.465</span><span class="p">,</span> <span class="mf">0.408</span><span class="p">,</span> <span class="mf">0.014</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.011</span><span class="p">,</span>
+     <span class="s2">"Menang default (+0,014) &amp; AUC-PR; kalah tuned (-0,011)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v1"</span><span class="p">,</span> <span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,860 (710, rbf)"</span><span class="p">,</span> <span class="s2">"0,851 (710, rbf)"</span><span class="p">,</span> <span class="mi">213</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.866</span><span class="p">,</span> <span class="mf">0.340</span><span class="p">,</span> <span class="mf">0.329</span><span class="p">,</span> <span class="mf">0.006</span><span class="p">,</span> <span class="mf">0.015</span><span class="p">,</span>
+     <span class="s2">"TERBAIK - menang SEMUA baseline"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v2"</span><span class="p">,</span> <span class="s2">"Descriptor-only"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,852 (200, rbf)"</span><span class="p">,</span> <span class="s2">"0,849 (200, rbf)"</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.835</span><span class="p">,</span> <span class="mf">0.281</span><span class="p">,</span> <span class="mf">0.273</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.017</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.014</span><span class="p">,</span>
+     <span class="s2">"Kalah default &amp; tuned"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v3 (S-1)"</span><span class="p">,</span> <span class="s2">"Morgan FP-only"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,795 (510, rbf)"</span><span class="p">,</span> <span class="s2">"0,829 (510, rbf)"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"sigmoid"</span><span class="p">,</span> <span class="mf">0.811</span><span class="p">,</span> <span class="mf">0.233</span><span class="p">,</span> <span class="mf">0.276</span><span class="p">,</span> <span class="mf">0.016</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.018</span><span class="p">,</span>
+     <span class="s2">"Menang default, kalah tuned"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v3 (S-2)"</span><span class="p">,</span> <span class="s2">"Morgan FP-only"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,015"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,792 (334, rbf)"</span><span class="p">,</span> <span class="s2">"0,795 (334, rbf)"</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.809</span><span class="p">,</span> <span class="mf">0.202</span><span class="p">,</span> <span class="mf">0.253</span><span class="p">,</span> <span class="mf">0.017</span><span class="p">,</span> <span class="mf">0.014</span><span class="p">,</span>
+     <span class="s2">"MENANG SEMUA baseline"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"E6-v1 (grid)"</span><span class="p">,</span> <span class="s2">"HYBRID (FP+desc)"</span><span class="p">,</span> <span class="s2">"Bersih"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"GridSearch"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,860 (710, rbf)"</span><span class="p">,</span> <span class="s2">"0,851 (710, rbf)"</span><span class="p">,</span> <span class="mi">213</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.863</span><span class="p">,</span> <span class="mf">0.339</span><span class="p">,</span> <span class="mf">0.333</span><span class="p">,</span> <span class="mf">0.003</span><span class="p">,</span> <span class="mf">0.012</span><span class="p">,</span>
+     <span class="s2">"Sanity check: ~Bayesian (-0,003 vs versi Bayesian)"</span><span class="p">),</span>
 <span class="p">]</span>
 <span class="n">rdkit_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rdkit_rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">COLS</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"TABEL 1 - Ekstraksi RDKit (experiment trial E1-E6)"</span><span class="p">)</span>
@@ -7892,11 +7938,17 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <th>Subset</th>
 <th>Fitness</th>
 <th>Tuning</th>
-<th>Fitur</th>
-<th>Kernel</th>
-<th>AUC_uji</th>
+<th>Split</th>
+<th>CV_Internal</th>
+<th>Baseline_Default</th>
+<th>Baseline_Tuned</th>
+<th>Fitur_ACO</th>
+<th>Kernel_ACO</th>
+<th>ACO_SVM_AUC_ROC</th>
 <th>AUC_PR</th>
 <th>F1_tuned</th>
+<th>Delta_vs_Default</th>
+<th>Delta_vs_Tuned</th>
 <th>Verdict</th>
 </tr>
 </thead>
@@ -7912,12 +7964,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,1</td>
 <td>F1</td>
 <td>GridSearch</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,302 (F1; 29, rbf)</td>
+<td>-</td>
 <td>3</td>
 <td>poly</td>
 <td>NaN</td>
 <td>NaN</td>
 <td>0.161</td>
-<td>GAGAL - kalah baseline (dF1 -0,14)</td>
+<td>NaN</td>
+<td>NaN</td>
+<td>GAGAL - kalah baseline (dF1 -0,14); metrik F1 ...</td>
 </tr>
 <tr>
 <th>1</th>
@@ -7930,12 +7988,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,1</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,836 (512, rbf)</td>
+<td>-</td>
 <td>51</td>
 <td>rbf</td>
 <td>0.782</td>
 <td>NaN</td>
 <td>0.212</td>
-<td>Kalah baseline (-0,05); overfit lebih rendah</td>
+<td>-0.054</td>
+<td>NaN</td>
+<td>Kalah baseline (-0,054); overfit lebih rendah</td>
 </tr>
 <tr>
 <th>2</th>
@@ -7948,12 +8012,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,25</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,822 (320, rbf)</td>
+<td>-</td>
 <td>80</td>
 <td>rbf</td>
 <td>0.826</td>
 <td>NaN</td>
 <td>0.408</td>
-<td>MENANG baseline default (+0,004)</td>
+<td>0.004</td>
+<td>NaN</td>
+<td>MENANG baseline (+0,004)</td>
 </tr>
 <tr>
 <th>3</th>
@@ -7966,12 +8036,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,25</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,836 (512, rbf)</td>
+<td>0,854 (512, rbf)</td>
 <td>128</td>
 <td>rbf</td>
 <td>0.828</td>
 <td>0.208</td>
 <td>0.291</td>
-<td>Menang default, kalah tuned</td>
+<td>-0.008</td>
+<td>-0.026</td>
+<td>Kalah default &amp; tuned (koreksi: versi lama sal...</td>
 </tr>
 <tr>
 <th>4</th>
@@ -7984,12 +8060,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,822 (320, rbf)</td>
+<td>0,847 (320, rbf)</td>
 <td>96</td>
 <td>rbf</td>
 <td>0.836</td>
 <td>0.465</td>
 <td>0.408</td>
-<td>Menang default +0,014 &amp; AUC-PR; kalah tuned</td>
+<td>0.014</td>
+<td>-0.011</td>
+<td>Menang default (+0,014) &amp; AUC-PR; kalah tuned ...</td>
 </tr>
 <tr>
 <th>5</th>
@@ -8002,11 +8084,17 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,860 (710, rbf)</td>
+<td>0,851 (710, rbf)</td>
 <td>213</td>
 <td>rbf</td>
 <td>0.866</td>
 <td>0.340</td>
 <td>0.329</td>
+<td>0.006</td>
+<td>0.015</td>
 <td>TERBAIK - menang SEMUA baseline</td>
 </tr>
 <tr>
@@ -8020,16 +8108,22 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,852 (200, rbf)</td>
+<td>0,849 (200, rbf)</td>
 <td>60</td>
 <td>rbf</td>
 <td>0.835</td>
 <td>0.281</td>
 <td>0.273</td>
-<td>Kalah baseline tuned (-0,014)</td>
+<td>-0.017</td>
+<td>-0.014</td>
+<td>Kalah default &amp; tuned</td>
 </tr>
 <tr>
 <th>7</th>
-<td>E6-v3</td>
+<td>E6-v3 (S-1)</td>
 <td>Morgan FP-only</td>
 <td>Bersih</td>
 <td>0,01</td>
@@ -8038,15 +8132,45 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,795 (510, rbf)</td>
+<td>0,829 (510, rbf)</td>
 <td>153</td>
 <td>sigmoid</td>
 <td>0.811</td>
 <td>0.233</td>
 <td>0.276</td>
-<td>S-2 menang baseline; S-1 kalah</td>
+<td>0.016</td>
+<td>-0.018</td>
+<td>Menang default, kalah tuned</td>
 </tr>
 <tr>
 <th>8</th>
+<td>E6-v3 (S-2)</td>
+<td>Morgan FP-only</td>
+<td>Bersih</td>
+<td>0,015</td>
+<td>40</td>
+<td>3</td>
+<td>0,3</td>
+<td>AUC-ROC</td>
+<td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,792 (334, rbf)</td>
+<td>0,795 (334, rbf)</td>
+<td>100</td>
+<td>rbf</td>
+<td>0.809</td>
+<td>0.202</td>
+<td>0.253</td>
+<td>0.017</td>
+<td>0.014</td>
+<td>MENANG SEMUA baseline</td>
+</tr>
+<tr>
+<th>9</th>
 <td>E6-v1 (grid)</td>
 <td>HYBRID (FP+desc)</td>
 <td>Bersih</td>
@@ -8056,12 +8180,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>GridSearch</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,860 (710, rbf)</td>
+<td>0,851 (710, rbf)</td>
 <td>213</td>
 <td>rbf</td>
 <td>0.863</td>
 <td>0.339</td>
 <td>0.333</td>
-<td>Sanity: Grid ~ Bayesian (-0,003)</td>
+<td>0.003</td>
+<td>0.012</td>
+<td>Sanity check: ~Bayesian (-0,003 vs versi Bayes...</td>
 </tr>
 </tbody>
 </table>
@@ -8090,13 +8220,27 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">padel_rows</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="p">(</span><span class="s2">"dirty (v1)"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (bocor)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.870</span><span class="p">,</span> <span class="mf">0.501</span><span class="p">,</span> <span class="mf">0.505</span><span class="p">,</span> <span class="s2">"Menang tuned - TAPI angka bocor (belum pisah leak)"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"dirty v2"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (leak dipisah)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.839</span><span class="p">,</span> <span class="mf">0.422</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"AUC test BERSIH (non-bocor); GroupKFold + max_iter 10k"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"dirty v2"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (leak dipisah)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.861</span><span class="p">,</span> <span class="mf">0.435</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"MENANG baseline di test bersih (+0,02)"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"clean-PaDEL"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std PaDEL)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.805</span><span class="p">,</span> <span class="mf">0.374</span><span class="p">,</span> <span class="mf">0.407</span><span class="p">,</span> <span class="s2">"Kalah baseline tipis; menang AUC-PR"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"clean-PaDEL"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std PaDEL)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.819</span><span class="p">,</span> <span class="mf">0.400</span><span class="p">,</span> <span class="mf">0.417</span><span class="p">,</span> <span class="s2">"MENANG baseline (+0,002) &amp; AUC-PR"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"clean-RDKit"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std RDKit)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.839</span><span class="p">,</span> <span class="mf">0.311</span><span class="p">,</span> <span class="mf">0.423</span><span class="p">,</span> <span class="s2">"KALAH baseline (-0,02); menang efisiensi fitur"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"clean-RDKit"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std RDKit)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.840</span><span class="p">,</span> <span class="mf">0.294</span><span class="p">,</span> <span class="mf">0.376</span><span class="p">,</span> <span class="s2">"KALAH baseline (0,860); menang efisiensi (-70</span><span class="si">% f</span><span class="s2">itur)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"dirty (v1)"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (bocor)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,852 (1022, rbf)"</span><span class="p">,</span> <span class="s2">"0,875 (1022, rbf)"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.870</span><span class="p">,</span> <span class="mf">0.501</span><span class="p">,</span> <span class="mf">0.505</span><span class="p">,</span> <span class="mf">0.018</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.005</span><span class="p">,</span>
+     <span class="s2">"Menang default, kalah tuned tipis - angka BOCOR (belum pisah leak)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"dirty v2"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (leak dipisah)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"GroupKFold"</span><span class="p">,</span>
+     <span class="s2">"0,827 (1022, rbf)"</span><span class="p">,</span> <span class="s2">"0,842 (1022, rbf)"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.839</span><span class="p">,</span> <span class="mf">0.422</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.012</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.002</span><span class="p">,</span>
+     <span class="s2">"AUC test BERSIH (non-bocor); GroupKFold + max_iter 10k"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"dirty v2"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Kotor (leak dipisah)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"GroupKFold"</span><span class="p">,</span>
+     <span class="s2">"0,827 (1022, rbf)"</span><span class="p">,</span> <span class="s2">"0,842 (1022, rbf)"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.861</span><span class="p">,</span> <span class="mf">0.435</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">0.034</span><span class="p">,</span> <span class="mf">0.020</span><span class="p">,</span>
+     <span class="s2">"MENANG SEMUA baseline (test bersih)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-PaDEL"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std PaDEL)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,817 (1022, rbf)"</span><span class="p">,</span> <span class="s2">"0,807 (1022, sigmoid)"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.805</span><span class="p">,</span> <span class="mf">0.374</span><span class="p">,</span> <span class="mf">0.407</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.012</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.002</span><span class="p">,</span>
+     <span class="s2">"Kalah default tipis; hampir setara tuned"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-PaDEL"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std PaDEL)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,817 (1022, rbf)"</span><span class="p">,</span> <span class="s2">"0,807 (1022, sigmoid)"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.819</span><span class="p">,</span> <span class="mf">0.400</span><span class="p">,</span> <span class="mf">0.417</span><span class="p">,</span> <span class="mf">0.003</span><span class="p">,</span> <span class="mf">0.012</span><span class="p">,</span>
+     <span class="s2">"MENANG SEMUA baseline &amp; AUC-PR"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-RDKit"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std RDKit)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,15"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,859 (1022, rbf)"</span><span class="p">,</span> <span class="s2">"0,860 (1022, rbf)"</span><span class="p">,</span> <span class="mi">153</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.839</span><span class="p">,</span> <span class="mf">0.311</span><span class="p">,</span> <span class="mf">0.423</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.019</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.021</span><span class="p">,</span>
+     <span class="s2">"KALAH default &amp; tuned; menang efisiensi fitur (-85%)"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"clean-RDKit"</span><span class="p">,</span> <span class="s2">"PaDEL FP"</span><span class="p">,</span> <span class="s2">"Bersih (std RDKit)"</span><span class="p">,</span> <span class="s2">"0,01"</span><span class="p">,</span> <span class="s2">"40"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"0,3"</span><span class="p">,</span> <span class="s2">"AUC-ROC"</span><span class="p">,</span> <span class="s2">"Bayesian"</span><span class="p">,</span> <span class="s2">"Stratified"</span><span class="p">,</span> <span class="s2">"StratifiedKFold"</span><span class="p">,</span>
+     <span class="s2">"0,859 (1022, rbf)"</span><span class="p">,</span> <span class="s2">"0,860 (1022, rbf)"</span><span class="p">,</span> <span class="mi">307</span><span class="p">,</span> <span class="s2">"rbf"</span><span class="p">,</span> <span class="mf">0.840</span><span class="p">,</span> <span class="mf">0.294</span><span class="p">,</span> <span class="mf">0.376</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.019</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.020</span><span class="p">,</span>
+     <span class="s2">"KALAH default &amp; tuned; menang efisiensi fitur (-70%)"</span><span class="p">),</span>
 <span class="p">]</span>
 <span class="n">padel_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">padel_rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">COLS</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"TABEL 2 - Ekstraksi PaDEL. Catatan: dirty v2 pakai auc_test 'bersih' (non-bocor) + max_iter 10k."</span><span class="p">)</span>
@@ -8147,11 +8291,17 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <th>Subset</th>
 <th>Fitness</th>
 <th>Tuning</th>
-<th>Fitur</th>
-<th>Kernel</th>
-<th>AUC_uji</th>
+<th>Split</th>
+<th>CV_Internal</th>
+<th>Baseline_Default</th>
+<th>Baseline_Tuned</th>
+<th>Fitur_ACO</th>
+<th>Kernel_ACO</th>
+<th>ACO_SVM_AUC_ROC</th>
 <th>AUC_PR</th>
 <th>F1_tuned</th>
+<th>Delta_vs_Default</th>
+<th>Delta_vs_Tuned</th>
 <th>Verdict</th>
 </tr>
 </thead>
@@ -8167,12 +8317,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,852 (1022, rbf)</td>
+<td>0,875 (1022, rbf)</td>
 <td>307</td>
 <td>rbf</td>
 <td>0.870</td>
 <td>0.501</td>
 <td>0.505</td>
-<td>Menang tuned - TAPI angka bocor (belum pisah l...</td>
+<td>0.018</td>
+<td>-0.005</td>
+<td>Menang default, kalah tuned tipis - angka BOCO...</td>
 </tr>
 <tr>
 <th>1</th>
@@ -8185,11 +8341,17 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,15</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>GroupKFold</td>
+<td>0,827 (1022, rbf)</td>
+<td>0,842 (1022, rbf)</td>
 <td>153</td>
 <td>rbf</td>
 <td>0.839</td>
 <td>0.422</td>
 <td>NaN</td>
+<td>0.012</td>
+<td>-0.002</td>
 <td>AUC test BERSIH (non-bocor); GroupKFold + max_...</td>
 </tr>
 <tr>
@@ -8203,12 +8365,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>GroupKFold</td>
+<td>0,827 (1022, rbf)</td>
+<td>0,842 (1022, rbf)</td>
 <td>307</td>
 <td>rbf</td>
 <td>0.861</td>
 <td>0.435</td>
 <td>NaN</td>
-<td>MENANG baseline di test bersih (+0,02)</td>
+<td>0.034</td>
+<td>0.020</td>
+<td>MENANG SEMUA baseline (test bersih)</td>
 </tr>
 <tr>
 <th>3</th>
@@ -8221,12 +8389,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,15</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,817 (1022, rbf)</td>
+<td>0,807 (1022, sigmoid)</td>
 <td>153</td>
 <td>rbf</td>
 <td>0.805</td>
 <td>0.374</td>
 <td>0.407</td>
-<td>Kalah baseline tipis; menang AUC-PR</td>
+<td>-0.012</td>
+<td>-0.002</td>
+<td>Kalah default tipis; hampir setara tuned</td>
 </tr>
 <tr>
 <th>4</th>
@@ -8239,12 +8413,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,817 (1022, rbf)</td>
+<td>0,807 (1022, sigmoid)</td>
 <td>307</td>
 <td>rbf</td>
 <td>0.819</td>
 <td>0.400</td>
 <td>0.417</td>
-<td>MENANG baseline (+0,002) &amp; AUC-PR</td>
+<td>0.003</td>
+<td>0.012</td>
+<td>MENANG SEMUA baseline &amp; AUC-PR</td>
 </tr>
 <tr>
 <th>5</th>
@@ -8257,12 +8437,18 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,15</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,859 (1022, rbf)</td>
+<td>0,860 (1022, rbf)</td>
 <td>153</td>
 <td>rbf</td>
 <td>0.839</td>
 <td>0.311</td>
 <td>0.423</td>
-<td>KALAH baseline (-0,02); menang efisiensi fitur</td>
+<td>-0.019</td>
+<td>-0.021</td>
+<td>KALAH default &amp; tuned; menang efisiensi fitur ...</td>
 </tr>
 <tr>
 <th>6</th>
@@ -8275,16 +8461,626 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <td>0,3</td>
 <td>AUC-ROC</td>
 <td>Bayesian</td>
+<td>Stratified</td>
+<td>StratifiedKFold</td>
+<td>0,859 (1022, rbf)</td>
+<td>0,860 (1022, rbf)</td>
 <td>307</td>
 <td>rbf</td>
 <td>0.840</td>
 <td>0.294</td>
 <td>0.376</td>
-<td>KALAH baseline (0,860); menang efisiensi (-70%...</td>
+<td>-0.019</td>
+<td>-0.020</td>
+<td>KALAH default &amp; tuned; menang efisiensi fitur ...</td>
 </tr>
 </tbody>
 </table>
 </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5d1bfb96">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="Highlight-baris-pemenang-(1-per-tabel)">Highlight baris pemenang (1 per tabel)<a class="anchor-link" href="#Highlight-baris-pemenang-(1-per-tabel)">¶</a></h2><p>Baris dengan AUC-ROC tertinggi di tiap tabel di-highlight kuning emas. Baris lain putih polos.
+Tabel 2 mengecualikan <code>dirty (v1)</code> dari kandidat pemenang karena angkanya masih bocor
+(belum dipisah leak/clean) -- pemenangnya diambil dari baris yang datanya sudah bersih.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=7000db5c">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">GOLD</span> <span class="o">=</span> <span class="s2">"#ffd54f"</span>
+
+<span class="n">TABLE_CSS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"selector"</span><span class="p">:</span> <span class="s2">"table"</span><span class="p">,</span> <span class="s2">"props"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"border-collapse"</span><span class="p">,</span> <span class="s2">"collapse"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"font-family"</span><span class="p">,</span> <span class="s2">"Segoe UI, Arial, sans-serif"</span><span class="p">),</span>
+                                     <span class="p">(</span><span class="s2">"font-size"</span><span class="p">,</span> <span class="s2">"13px"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"width"</span><span class="p">,</span> <span class="s2">"100%"</span><span class="p">)]},</span>
+    <span class="p">{</span><span class="s2">"selector"</span><span class="p">:</span> <span class="s2">"th"</span><span class="p">,</span> <span class="s2">"props"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"background-color"</span><span class="p">,</span> <span class="s2">"#2c3e50"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"color"</span><span class="p">,</span> <span class="s2">"white"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"padding"</span><span class="p">,</span> <span class="s2">"8px 10px"</span><span class="p">),</span>
+                                  <span class="p">(</span><span class="s2">"text-align"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"border"</span><span class="p">,</span> <span class="s2">"1px solid #999"</span><span class="p">)]},</span>
+    <span class="p">{</span><span class="s2">"selector"</span><span class="p">:</span> <span class="s2">"td"</span><span class="p">,</span> <span class="s2">"props"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"padding"</span><span class="p">,</span> <span class="s2">"6px 10px"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"border"</span><span class="p">,</span> <span class="s2">"1px solid #ccc"</span><span class="p">)]},</span>
+    <span class="p">{</span><span class="s2">"selector"</span><span class="p">:</span> <span class="s2">"tr:nth-child(even) td"</span><span class="p">,</span> <span class="s2">"props"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"background-color"</span><span class="p">,</span> <span class="s2">"#f7f7f7"</span><span class="p">)]},</span>
+<span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">highlight_winner</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">winner_idx</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_fn</span><span class="p">(</span><span class="n">row</span><span class="p">):</span>
+        <span class="n">color</span> <span class="o">=</span> <span class="n">GOLD</span> <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">winner_idx</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="n">style</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"background-color: </span><span class="si">{</span><span class="n">color</span><span class="si">}</span><span class="s2">; font-weight: bold"</span> <span class="k">if</span> <span class="n">color</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">style</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">df</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">_fn</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">set_table_styles</span><span class="p">(</span><span class="n">TABLE_CSS</span><span class="p">)</span><span class="o">.</span><span class="n">hide</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">"index"</span><span class="p">)</span>
+
+<span class="c1"># Pemenang Tabel 1 = ACO_SVM_AUC_ROC tertinggi (E6-v1, sudah ditandai "TERBAIK" di Verdict)</span>
+<span class="n">winner1</span> <span class="o">=</span> <span class="n">rdkit_df</span><span class="p">[</span><span class="s2">"ACO_SVM_AUC_ROC"</span><span class="p">]</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Pemenang Tabel 1: </span><span class="si">{</span><span class="n">rdkit_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner1</span><span class="p">,</span><span class="w"> </span><span class="s1">'Eksperimen'</span><span class="p">]</span><span class="si">}</span><span class="s2"> (AUC </span><span class="si">{</span><span class="n">rdkit_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner1</span><span class="p">,</span><span class="w"> </span><span class="s1">'ACO_SVM_AUC_ROC'</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="n">highlight_winner</span><span class="p">(</span><span class="n">rdkit_df</span><span class="p">,</span> <span class="n">winner1</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Pemenang Tabel 1: E6-v1 (AUC 0.866)
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child jp-OutputArea-executeResult">
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[3]:</div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
+<style type="text/css">
+#T_2a13c table {
+  border-collapse: collapse;
+  font-family: Segoe UI, Arial, sans-serif;
+  font-size: 13px;
+  width: 100%;
+}
+#T_2a13c th {
+  background-color: #2c3e50;
+  color: white;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid #999;
+}
+#T_2a13c td {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+}
+#T_2a13c tr:nth-child(even) td {
+  background-color: #f7f7f7;
+}
+#T_2a13c_row5_col0, #T_2a13c_row5_col1, #T_2a13c_row5_col2, #T_2a13c_row5_col3, #T_2a13c_row5_col4, #T_2a13c_row5_col5, #T_2a13c_row5_col6, #T_2a13c_row5_col7, #T_2a13c_row5_col8, #T_2a13c_row5_col9, #T_2a13c_row5_col10, #T_2a13c_row5_col11, #T_2a13c_row5_col12, #T_2a13c_row5_col13, #T_2a13c_row5_col14, #T_2a13c_row5_col15, #T_2a13c_row5_col16, #T_2a13c_row5_col17, #T_2a13c_row5_col18, #T_2a13c_row5_col19, #T_2a13c_row5_col20 {
+  background-color: #ffd54f;
+  font-weight: bold;
+}
+</style>
+<table id="T_2a13c">
+<thead>
+<tr>
+<th class="col_heading level0 col0" id="T_2a13c_level0_col0">Eksperimen</th>
+<th class="col_heading level0 col1" id="T_2a13c_level0_col1">Representasi</th>
+<th class="col_heading level0 col2" id="T_2a13c_level0_col2">Data</th>
+<th class="col_heading level0 col3" id="T_2a13c_level0_col3">VT</th>
+<th class="col_heading level0 col4" id="T_2a13c_level0_col4">Pop</th>
+<th class="col_heading level0 col5" id="T_2a13c_level0_col5">Beta</th>
+<th class="col_heading level0 col6" id="T_2a13c_level0_col6">Subset</th>
+<th class="col_heading level0 col7" id="T_2a13c_level0_col7">Fitness</th>
+<th class="col_heading level0 col8" id="T_2a13c_level0_col8">Tuning</th>
+<th class="col_heading level0 col9" id="T_2a13c_level0_col9">Split</th>
+<th class="col_heading level0 col10" id="T_2a13c_level0_col10">CV_Internal</th>
+<th class="col_heading level0 col11" id="T_2a13c_level0_col11">Baseline_Default</th>
+<th class="col_heading level0 col12" id="T_2a13c_level0_col12">Baseline_Tuned</th>
+<th class="col_heading level0 col13" id="T_2a13c_level0_col13">Fitur_ACO</th>
+<th class="col_heading level0 col14" id="T_2a13c_level0_col14">Kernel_ACO</th>
+<th class="col_heading level0 col15" id="T_2a13c_level0_col15">ACO_SVM_AUC_ROC</th>
+<th class="col_heading level0 col16" id="T_2a13c_level0_col16">AUC_PR</th>
+<th class="col_heading level0 col17" id="T_2a13c_level0_col17">F1_tuned</th>
+<th class="col_heading level0 col18" id="T_2a13c_level0_col18">Delta_vs_Default</th>
+<th class="col_heading level0 col19" id="T_2a13c_level0_col19">Delta_vs_Tuned</th>
+<th class="col_heading level0 col20" id="T_2a13c_level0_col20">Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="data row0 col0" id="T_2a13c_row0_col0">E1</td>
+<td class="data row0 col1" id="T_2a13c_row0_col1">Morgan FP</td>
+<td class="data row0 col2" id="T_2a13c_row0_col2">Kotor</td>
+<td class="data row0 col3" id="T_2a13c_row0_col3">0,1</td>
+<td class="data row0 col4" id="T_2a13c_row0_col4">20/30</td>
+<td class="data row0 col5" id="T_2a13c_row0_col5">2</td>
+<td class="data row0 col6" id="T_2a13c_row0_col6">0,1</td>
+<td class="data row0 col7" id="T_2a13c_row0_col7">F1</td>
+<td class="data row0 col8" id="T_2a13c_row0_col8">GridSearch</td>
+<td class="data row0 col9" id="T_2a13c_row0_col9">Stratified</td>
+<td class="data row0 col10" id="T_2a13c_row0_col10">StratifiedKFold</td>
+<td class="data row0 col11" id="T_2a13c_row0_col11">0,302 (F1; 29, rbf)</td>
+<td class="data row0 col12" id="T_2a13c_row0_col12">-</td>
+<td class="data row0 col13" id="T_2a13c_row0_col13">3</td>
+<td class="data row0 col14" id="T_2a13c_row0_col14">poly</td>
+<td class="data row0 col15" id="T_2a13c_row0_col15">nan</td>
+<td class="data row0 col16" id="T_2a13c_row0_col16">nan</td>
+<td class="data row0 col17" id="T_2a13c_row0_col17">0.161000</td>
+<td class="data row0 col18" id="T_2a13c_row0_col18">nan</td>
+<td class="data row0 col19" id="T_2a13c_row0_col19">nan</td>
+<td class="data row0 col20" id="T_2a13c_row0_col20">GAGAL - kalah baseline (dF1 -0,14); metrik F1 bukan AUC</td>
+</tr>
+<tr>
+<td class="data row1 col0" id="T_2a13c_row1_col0">E2</td>
+<td class="data row1 col1" id="T_2a13c_row1_col1">Morgan FP</td>
+<td class="data row1 col2" id="T_2a13c_row1_col2">Kotor</td>
+<td class="data row1 col3" id="T_2a13c_row1_col3">0,01</td>
+<td class="data row1 col4" id="T_2a13c_row1_col4">20/30</td>
+<td class="data row1 col5" id="T_2a13c_row1_col5">2</td>
+<td class="data row1 col6" id="T_2a13c_row1_col6">0,1</td>
+<td class="data row1 col7" id="T_2a13c_row1_col7">AUC-ROC</td>
+<td class="data row1 col8" id="T_2a13c_row1_col8">GridSearch</td>
+<td class="data row1 col9" id="T_2a13c_row1_col9">Stratified</td>
+<td class="data row1 col10" id="T_2a13c_row1_col10">StratifiedKFold</td>
+<td class="data row1 col11" id="T_2a13c_row1_col11">0,836 (512, rbf)</td>
+<td class="data row1 col12" id="T_2a13c_row1_col12">-</td>
+<td class="data row1 col13" id="T_2a13c_row1_col13">51</td>
+<td class="data row1 col14" id="T_2a13c_row1_col14">rbf</td>
+<td class="data row1 col15" id="T_2a13c_row1_col15">0.782000</td>
+<td class="data row1 col16" id="T_2a13c_row1_col16">nan</td>
+<td class="data row1 col17" id="T_2a13c_row1_col17">0.212000</td>
+<td class="data row1 col18" id="T_2a13c_row1_col18">-0.054000</td>
+<td class="data row1 col19" id="T_2a13c_row1_col19">nan</td>
+<td class="data row1 col20" id="T_2a13c_row1_col20">Kalah baseline (-0,054); overfit lebih rendah</td>
+</tr>
+<tr>
+<td class="data row2 col0" id="T_2a13c_row2_col0">E3</td>
+<td class="data row2 col1" id="T_2a13c_row2_col1">Morgan FP</td>
+<td class="data row2 col2" id="T_2a13c_row2_col2">Kotor</td>
+<td class="data row2 col3" id="T_2a13c_row2_col3">0,015</td>
+<td class="data row2 col4" id="T_2a13c_row2_col4">20/30</td>
+<td class="data row2 col5" id="T_2a13c_row2_col5">2</td>
+<td class="data row2 col6" id="T_2a13c_row2_col6">0,25</td>
+<td class="data row2 col7" id="T_2a13c_row2_col7">AUC-ROC</td>
+<td class="data row2 col8" id="T_2a13c_row2_col8">GridSearch</td>
+<td class="data row2 col9" id="T_2a13c_row2_col9">Stratified</td>
+<td class="data row2 col10" id="T_2a13c_row2_col10">StratifiedKFold</td>
+<td class="data row2 col11" id="T_2a13c_row2_col11">0,822 (320, rbf)</td>
+<td class="data row2 col12" id="T_2a13c_row2_col12">-</td>
+<td class="data row2 col13" id="T_2a13c_row2_col13">80</td>
+<td class="data row2 col14" id="T_2a13c_row2_col14">rbf</td>
+<td class="data row2 col15" id="T_2a13c_row2_col15">0.826000</td>
+<td class="data row2 col16" id="T_2a13c_row2_col16">nan</td>
+<td class="data row2 col17" id="T_2a13c_row2_col17">0.408000</td>
+<td class="data row2 col18" id="T_2a13c_row2_col18">0.004000</td>
+<td class="data row2 col19" id="T_2a13c_row2_col19">nan</td>
+<td class="data row2 col20" id="T_2a13c_row2_col20">MENANG baseline (+0,004)</td>
+</tr>
+<tr>
+<td class="data row3 col0" id="T_2a13c_row3_col0">E4</td>
+<td class="data row3 col1" id="T_2a13c_row3_col1">Morgan FP</td>
+<td class="data row3 col2" id="T_2a13c_row3_col2">Kotor</td>
+<td class="data row3 col3" id="T_2a13c_row3_col3">0,01</td>
+<td class="data row3 col4" id="T_2a13c_row3_col4">20/40</td>
+<td class="data row3 col5" id="T_2a13c_row3_col5">2/3</td>
+<td class="data row3 col6" id="T_2a13c_row3_col6">0,25</td>
+<td class="data row3 col7" id="T_2a13c_row3_col7">AUC-ROC</td>
+<td class="data row3 col8" id="T_2a13c_row3_col8">GridSearch</td>
+<td class="data row3 col9" id="T_2a13c_row3_col9">Stratified</td>
+<td class="data row3 col10" id="T_2a13c_row3_col10">StratifiedKFold</td>
+<td class="data row3 col11" id="T_2a13c_row3_col11">0,836 (512, rbf)</td>
+<td class="data row3 col12" id="T_2a13c_row3_col12">0,854 (512, rbf)</td>
+<td class="data row3 col13" id="T_2a13c_row3_col13">128</td>
+<td class="data row3 col14" id="T_2a13c_row3_col14">rbf</td>
+<td class="data row3 col15" id="T_2a13c_row3_col15">0.828000</td>
+<td class="data row3 col16" id="T_2a13c_row3_col16">0.208000</td>
+<td class="data row3 col17" id="T_2a13c_row3_col17">0.291000</td>
+<td class="data row3 col18" id="T_2a13c_row3_col18">-0.008000</td>
+<td class="data row3 col19" id="T_2a13c_row3_col19">-0.026000</td>
+<td class="data row3 col20" id="T_2a13c_row3_col20">Kalah default &amp; tuned (koreksi: versi lama salah tulis 'menang default')</td>
+</tr>
+<tr>
+<td class="data row4 col0" id="T_2a13c_row4_col0">E5</td>
+<td class="data row4 col1" id="T_2a13c_row4_col1">Morgan FP</td>
+<td class="data row4 col2" id="T_2a13c_row4_col2">Kotor</td>
+<td class="data row4 col3" id="T_2a13c_row4_col3">0,015</td>
+<td class="data row4 col4" id="T_2a13c_row4_col4">40</td>
+<td class="data row4 col5" id="T_2a13c_row4_col5">3</td>
+<td class="data row4 col6" id="T_2a13c_row4_col6">0,3</td>
+<td class="data row4 col7" id="T_2a13c_row4_col7">AUC-ROC</td>
+<td class="data row4 col8" id="T_2a13c_row4_col8">GridSearch</td>
+<td class="data row4 col9" id="T_2a13c_row4_col9">Stratified</td>
+<td class="data row4 col10" id="T_2a13c_row4_col10">StratifiedKFold</td>
+<td class="data row4 col11" id="T_2a13c_row4_col11">0,822 (320, rbf)</td>
+<td class="data row4 col12" id="T_2a13c_row4_col12">0,847 (320, rbf)</td>
+<td class="data row4 col13" id="T_2a13c_row4_col13">96</td>
+<td class="data row4 col14" id="T_2a13c_row4_col14">rbf</td>
+<td class="data row4 col15" id="T_2a13c_row4_col15">0.836000</td>
+<td class="data row4 col16" id="T_2a13c_row4_col16">0.465000</td>
+<td class="data row4 col17" id="T_2a13c_row4_col17">0.408000</td>
+<td class="data row4 col18" id="T_2a13c_row4_col18">0.014000</td>
+<td class="data row4 col19" id="T_2a13c_row4_col19">-0.011000</td>
+<td class="data row4 col20" id="T_2a13c_row4_col20">Menang default (+0,014) &amp; AUC-PR; kalah tuned (-0,011)</td>
+</tr>
+<tr>
+<td class="data row5 col0" id="T_2a13c_row5_col0">E6-v1</td>
+<td class="data row5 col1" id="T_2a13c_row5_col1">HYBRID (FP+desc)</td>
+<td class="data row5 col2" id="T_2a13c_row5_col2">Bersih</td>
+<td class="data row5 col3" id="T_2a13c_row5_col3">0,01</td>
+<td class="data row5 col4" id="T_2a13c_row5_col4">40</td>
+<td class="data row5 col5" id="T_2a13c_row5_col5">3</td>
+<td class="data row5 col6" id="T_2a13c_row5_col6">0,3</td>
+<td class="data row5 col7" id="T_2a13c_row5_col7">AUC-ROC</td>
+<td class="data row5 col8" id="T_2a13c_row5_col8">Bayesian</td>
+<td class="data row5 col9" id="T_2a13c_row5_col9">Stratified</td>
+<td class="data row5 col10" id="T_2a13c_row5_col10">StratifiedKFold</td>
+<td class="data row5 col11" id="T_2a13c_row5_col11">0,860 (710, rbf)</td>
+<td class="data row5 col12" id="T_2a13c_row5_col12">0,851 (710, rbf)</td>
+<td class="data row5 col13" id="T_2a13c_row5_col13">213</td>
+<td class="data row5 col14" id="T_2a13c_row5_col14">rbf</td>
+<td class="data row5 col15" id="T_2a13c_row5_col15">0.866000</td>
+<td class="data row5 col16" id="T_2a13c_row5_col16">0.340000</td>
+<td class="data row5 col17" id="T_2a13c_row5_col17">0.329000</td>
+<td class="data row5 col18" id="T_2a13c_row5_col18">0.006000</td>
+<td class="data row5 col19" id="T_2a13c_row5_col19">0.015000</td>
+<td class="data row5 col20" id="T_2a13c_row5_col20">TERBAIK - menang SEMUA baseline</td>
+</tr>
+<tr>
+<td class="data row6 col0" id="T_2a13c_row6_col0">E6-v2</td>
+<td class="data row6 col1" id="T_2a13c_row6_col1">Descriptor-only</td>
+<td class="data row6 col2" id="T_2a13c_row6_col2">Bersih</td>
+<td class="data row6 col3" id="T_2a13c_row6_col3">-</td>
+<td class="data row6 col4" id="T_2a13c_row6_col4">40</td>
+<td class="data row6 col5" id="T_2a13c_row6_col5">3</td>
+<td class="data row6 col6" id="T_2a13c_row6_col6">0,3</td>
+<td class="data row6 col7" id="T_2a13c_row6_col7">AUC-ROC</td>
+<td class="data row6 col8" id="T_2a13c_row6_col8">Bayesian</td>
+<td class="data row6 col9" id="T_2a13c_row6_col9">Stratified</td>
+<td class="data row6 col10" id="T_2a13c_row6_col10">StratifiedKFold</td>
+<td class="data row6 col11" id="T_2a13c_row6_col11">0,852 (200, rbf)</td>
+<td class="data row6 col12" id="T_2a13c_row6_col12">0,849 (200, rbf)</td>
+<td class="data row6 col13" id="T_2a13c_row6_col13">60</td>
+<td class="data row6 col14" id="T_2a13c_row6_col14">rbf</td>
+<td class="data row6 col15" id="T_2a13c_row6_col15">0.835000</td>
+<td class="data row6 col16" id="T_2a13c_row6_col16">0.281000</td>
+<td class="data row6 col17" id="T_2a13c_row6_col17">0.273000</td>
+<td class="data row6 col18" id="T_2a13c_row6_col18">-0.017000</td>
+<td class="data row6 col19" id="T_2a13c_row6_col19">-0.014000</td>
+<td class="data row6 col20" id="T_2a13c_row6_col20">Kalah default &amp; tuned</td>
+</tr>
+<tr>
+<td class="data row7 col0" id="T_2a13c_row7_col0">E6-v3 (S-1)</td>
+<td class="data row7 col1" id="T_2a13c_row7_col1">Morgan FP-only</td>
+<td class="data row7 col2" id="T_2a13c_row7_col2">Bersih</td>
+<td class="data row7 col3" id="T_2a13c_row7_col3">0,01</td>
+<td class="data row7 col4" id="T_2a13c_row7_col4">40</td>
+<td class="data row7 col5" id="T_2a13c_row7_col5">3</td>
+<td class="data row7 col6" id="T_2a13c_row7_col6">0,3</td>
+<td class="data row7 col7" id="T_2a13c_row7_col7">AUC-ROC</td>
+<td class="data row7 col8" id="T_2a13c_row7_col8">Bayesian</td>
+<td class="data row7 col9" id="T_2a13c_row7_col9">Stratified</td>
+<td class="data row7 col10" id="T_2a13c_row7_col10">StratifiedKFold</td>
+<td class="data row7 col11" id="T_2a13c_row7_col11">0,795 (510, rbf)</td>
+<td class="data row7 col12" id="T_2a13c_row7_col12">0,829 (510, rbf)</td>
+<td class="data row7 col13" id="T_2a13c_row7_col13">153</td>
+<td class="data row7 col14" id="T_2a13c_row7_col14">sigmoid</td>
+<td class="data row7 col15" id="T_2a13c_row7_col15">0.811000</td>
+<td class="data row7 col16" id="T_2a13c_row7_col16">0.233000</td>
+<td class="data row7 col17" id="T_2a13c_row7_col17">0.276000</td>
+<td class="data row7 col18" id="T_2a13c_row7_col18">0.016000</td>
+<td class="data row7 col19" id="T_2a13c_row7_col19">-0.018000</td>
+<td class="data row7 col20" id="T_2a13c_row7_col20">Menang default, kalah tuned</td>
+</tr>
+<tr>
+<td class="data row8 col0" id="T_2a13c_row8_col0">E6-v3 (S-2)</td>
+<td class="data row8 col1" id="T_2a13c_row8_col1">Morgan FP-only</td>
+<td class="data row8 col2" id="T_2a13c_row8_col2">Bersih</td>
+<td class="data row8 col3" id="T_2a13c_row8_col3">0,015</td>
+<td class="data row8 col4" id="T_2a13c_row8_col4">40</td>
+<td class="data row8 col5" id="T_2a13c_row8_col5">3</td>
+<td class="data row8 col6" id="T_2a13c_row8_col6">0,3</td>
+<td class="data row8 col7" id="T_2a13c_row8_col7">AUC-ROC</td>
+<td class="data row8 col8" id="T_2a13c_row8_col8">Bayesian</td>
+<td class="data row8 col9" id="T_2a13c_row8_col9">Stratified</td>
+<td class="data row8 col10" id="T_2a13c_row8_col10">StratifiedKFold</td>
+<td class="data row8 col11" id="T_2a13c_row8_col11">0,792 (334, rbf)</td>
+<td class="data row8 col12" id="T_2a13c_row8_col12">0,795 (334, rbf)</td>
+<td class="data row8 col13" id="T_2a13c_row8_col13">100</td>
+<td class="data row8 col14" id="T_2a13c_row8_col14">rbf</td>
+<td class="data row8 col15" id="T_2a13c_row8_col15">0.809000</td>
+<td class="data row8 col16" id="T_2a13c_row8_col16">0.202000</td>
+<td class="data row8 col17" id="T_2a13c_row8_col17">0.253000</td>
+<td class="data row8 col18" id="T_2a13c_row8_col18">0.017000</td>
+<td class="data row8 col19" id="T_2a13c_row8_col19">0.014000</td>
+<td class="data row8 col20" id="T_2a13c_row8_col20">MENANG SEMUA baseline</td>
+</tr>
+<tr>
+<td class="data row9 col0" id="T_2a13c_row9_col0">E6-v1 (grid)</td>
+<td class="data row9 col1" id="T_2a13c_row9_col1">HYBRID (FP+desc)</td>
+<td class="data row9 col2" id="T_2a13c_row9_col2">Bersih</td>
+<td class="data row9 col3" id="T_2a13c_row9_col3">0,01</td>
+<td class="data row9 col4" id="T_2a13c_row9_col4">40</td>
+<td class="data row9 col5" id="T_2a13c_row9_col5">3</td>
+<td class="data row9 col6" id="T_2a13c_row9_col6">0,3</td>
+<td class="data row9 col7" id="T_2a13c_row9_col7">AUC-ROC</td>
+<td class="data row9 col8" id="T_2a13c_row9_col8">GridSearch</td>
+<td class="data row9 col9" id="T_2a13c_row9_col9">Stratified</td>
+<td class="data row9 col10" id="T_2a13c_row9_col10">StratifiedKFold</td>
+<td class="data row9 col11" id="T_2a13c_row9_col11">0,860 (710, rbf)</td>
+<td class="data row9 col12" id="T_2a13c_row9_col12">0,851 (710, rbf)</td>
+<td class="data row9 col13" id="T_2a13c_row9_col13">213</td>
+<td class="data row9 col14" id="T_2a13c_row9_col14">rbf</td>
+<td class="data row9 col15" id="T_2a13c_row9_col15">0.863000</td>
+<td class="data row9 col16" id="T_2a13c_row9_col16">0.339000</td>
+<td class="data row9 col17" id="T_2a13c_row9_col17">0.333000</td>
+<td class="data row9 col18" id="T_2a13c_row9_col18">0.003000</td>
+<td class="data row9 col19" id="T_2a13c_row9_col19">0.012000</td>
+<td class="data row9 col20" id="T_2a13c_row9_col20">Sanity check: ~Bayesian (-0,003 vs versi Bayesian)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=76ec66f9">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Pemenang Tabel 2 = ACO_SVM_AUC_ROC tertinggi, KECUALI "dirty (v1)" (masih bocor, belum dipisah leak/clean)</span>
+<span class="n">candidates</span> <span class="o">=</span> <span class="n">padel_df</span><span class="p">[</span><span class="n">padel_df</span><span class="p">[</span><span class="s2">"Eksperimen"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"dirty (v1)"</span><span class="p">]</span>
+<span class="n">winner2</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[</span><span class="s2">"ACO_SVM_AUC_ROC"</span><span class="p">]</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Pemenang Tabel 2: </span><span class="si">{</span><span class="n">padel_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner2</span><span class="p">,</span><span class="w"> </span><span class="s1">'Eksperimen'</span><span class="p">]</span><span class="si">}</span><span class="s2"> 0,</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">padel_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner2</span><span class="p">,</span><span class="w"> </span><span class="s1">'Subset'</span><span class="p">])</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'0,'</span><span class="p">,</span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+      <span class="sa">f</span><span class="s2">"(AUC </span><span class="si">{</span><span class="n">padel_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner2</span><span class="p">,</span><span class="w"> </span><span class="s1">'ACO_SVM_AUC_ROC'</span><span class="p">]</span><span class="si">}</span><span class="s2">) -- dirty (v1) dikecualikan karena bocor"</span><span class="p">)</span>
+<span class="n">highlight_winner</span><span class="p">(</span><span class="n">padel_df</span><span class="p">,</span> <span class="n">winner2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Pemenang Tabel 2: dirty v2 0,3 (AUC 0.861) -- dirty (v1) dikecualikan karena bocor
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child jp-OutputArea-executeResult">
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[4]:</div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
+<style type="text/css">
+#T_b7dd8 table {
+  border-collapse: collapse;
+  font-family: Segoe UI, Arial, sans-serif;
+  font-size: 13px;
+  width: 100%;
+}
+#T_b7dd8 th {
+  background-color: #2c3e50;
+  color: white;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid #999;
+}
+#T_b7dd8 td {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+}
+#T_b7dd8 tr:nth-child(even) td {
+  background-color: #f7f7f7;
+}
+#T_b7dd8_row2_col0, #T_b7dd8_row2_col1, #T_b7dd8_row2_col2, #T_b7dd8_row2_col3, #T_b7dd8_row2_col4, #T_b7dd8_row2_col5, #T_b7dd8_row2_col6, #T_b7dd8_row2_col7, #T_b7dd8_row2_col8, #T_b7dd8_row2_col9, #T_b7dd8_row2_col10, #T_b7dd8_row2_col11, #T_b7dd8_row2_col12, #T_b7dd8_row2_col13, #T_b7dd8_row2_col14, #T_b7dd8_row2_col15, #T_b7dd8_row2_col16, #T_b7dd8_row2_col17, #T_b7dd8_row2_col18, #T_b7dd8_row2_col19, #T_b7dd8_row2_col20 {
+  background-color: #ffd54f;
+  font-weight: bold;
+}
+</style>
+<table id="T_b7dd8">
+<thead>
+<tr>
+<th class="col_heading level0 col0" id="T_b7dd8_level0_col0">Eksperimen</th>
+<th class="col_heading level0 col1" id="T_b7dd8_level0_col1">Representasi</th>
+<th class="col_heading level0 col2" id="T_b7dd8_level0_col2">Data</th>
+<th class="col_heading level0 col3" id="T_b7dd8_level0_col3">VT</th>
+<th class="col_heading level0 col4" id="T_b7dd8_level0_col4">Pop</th>
+<th class="col_heading level0 col5" id="T_b7dd8_level0_col5">Beta</th>
+<th class="col_heading level0 col6" id="T_b7dd8_level0_col6">Subset</th>
+<th class="col_heading level0 col7" id="T_b7dd8_level0_col7">Fitness</th>
+<th class="col_heading level0 col8" id="T_b7dd8_level0_col8">Tuning</th>
+<th class="col_heading level0 col9" id="T_b7dd8_level0_col9">Split</th>
+<th class="col_heading level0 col10" id="T_b7dd8_level0_col10">CV_Internal</th>
+<th class="col_heading level0 col11" id="T_b7dd8_level0_col11">Baseline_Default</th>
+<th class="col_heading level0 col12" id="T_b7dd8_level0_col12">Baseline_Tuned</th>
+<th class="col_heading level0 col13" id="T_b7dd8_level0_col13">Fitur_ACO</th>
+<th class="col_heading level0 col14" id="T_b7dd8_level0_col14">Kernel_ACO</th>
+<th class="col_heading level0 col15" id="T_b7dd8_level0_col15">ACO_SVM_AUC_ROC</th>
+<th class="col_heading level0 col16" id="T_b7dd8_level0_col16">AUC_PR</th>
+<th class="col_heading level0 col17" id="T_b7dd8_level0_col17">F1_tuned</th>
+<th class="col_heading level0 col18" id="T_b7dd8_level0_col18">Delta_vs_Default</th>
+<th class="col_heading level0 col19" id="T_b7dd8_level0_col19">Delta_vs_Tuned</th>
+<th class="col_heading level0 col20" id="T_b7dd8_level0_col20">Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="data row0 col0" id="T_b7dd8_row0_col0">dirty (v1)</td>
+<td class="data row0 col1" id="T_b7dd8_row0_col1">PaDEL FP</td>
+<td class="data row0 col2" id="T_b7dd8_row0_col2">Kotor (bocor)</td>
+<td class="data row0 col3" id="T_b7dd8_row0_col3">0,01</td>
+<td class="data row0 col4" id="T_b7dd8_row0_col4">40</td>
+<td class="data row0 col5" id="T_b7dd8_row0_col5">3</td>
+<td class="data row0 col6" id="T_b7dd8_row0_col6">0,3</td>
+<td class="data row0 col7" id="T_b7dd8_row0_col7">AUC-ROC</td>
+<td class="data row0 col8" id="T_b7dd8_row0_col8">Bayesian</td>
+<td class="data row0 col9" id="T_b7dd8_row0_col9">Stratified</td>
+<td class="data row0 col10" id="T_b7dd8_row0_col10">StratifiedKFold</td>
+<td class="data row0 col11" id="T_b7dd8_row0_col11">0,852 (1022, rbf)</td>
+<td class="data row0 col12" id="T_b7dd8_row0_col12">0,875 (1022, rbf)</td>
+<td class="data row0 col13" id="T_b7dd8_row0_col13">307</td>
+<td class="data row0 col14" id="T_b7dd8_row0_col14">rbf</td>
+<td class="data row0 col15" id="T_b7dd8_row0_col15">0.870000</td>
+<td class="data row0 col16" id="T_b7dd8_row0_col16">0.501000</td>
+<td class="data row0 col17" id="T_b7dd8_row0_col17">0.505000</td>
+<td class="data row0 col18" id="T_b7dd8_row0_col18">0.018000</td>
+<td class="data row0 col19" id="T_b7dd8_row0_col19">-0.005000</td>
+<td class="data row0 col20" id="T_b7dd8_row0_col20">Menang default, kalah tuned tipis - angka BOCOR (belum pisah leak)</td>
+</tr>
+<tr>
+<td class="data row1 col0" id="T_b7dd8_row1_col0">dirty v2</td>
+<td class="data row1 col1" id="T_b7dd8_row1_col1">PaDEL FP</td>
+<td class="data row1 col2" id="T_b7dd8_row1_col2">Kotor (leak dipisah)</td>
+<td class="data row1 col3" id="T_b7dd8_row1_col3">0,01</td>
+<td class="data row1 col4" id="T_b7dd8_row1_col4">40</td>
+<td class="data row1 col5" id="T_b7dd8_row1_col5">3</td>
+<td class="data row1 col6" id="T_b7dd8_row1_col6">0,15</td>
+<td class="data row1 col7" id="T_b7dd8_row1_col7">AUC-ROC</td>
+<td class="data row1 col8" id="T_b7dd8_row1_col8">Bayesian</td>
+<td class="data row1 col9" id="T_b7dd8_row1_col9">Stratified</td>
+<td class="data row1 col10" id="T_b7dd8_row1_col10">GroupKFold</td>
+<td class="data row1 col11" id="T_b7dd8_row1_col11">0,827 (1022, rbf)</td>
+<td class="data row1 col12" id="T_b7dd8_row1_col12">0,842 (1022, rbf)</td>
+<td class="data row1 col13" id="T_b7dd8_row1_col13">153</td>
+<td class="data row1 col14" id="T_b7dd8_row1_col14">rbf</td>
+<td class="data row1 col15" id="T_b7dd8_row1_col15">0.839000</td>
+<td class="data row1 col16" id="T_b7dd8_row1_col16">0.422000</td>
+<td class="data row1 col17" id="T_b7dd8_row1_col17">nan</td>
+<td class="data row1 col18" id="T_b7dd8_row1_col18">0.012000</td>
+<td class="data row1 col19" id="T_b7dd8_row1_col19">-0.002000</td>
+<td class="data row1 col20" id="T_b7dd8_row1_col20">AUC test BERSIH (non-bocor); GroupKFold + max_iter 10k</td>
+</tr>
+<tr>
+<td class="data row2 col0" id="T_b7dd8_row2_col0">dirty v2</td>
+<td class="data row2 col1" id="T_b7dd8_row2_col1">PaDEL FP</td>
+<td class="data row2 col2" id="T_b7dd8_row2_col2">Kotor (leak dipisah)</td>
+<td class="data row2 col3" id="T_b7dd8_row2_col3">0,01</td>
+<td class="data row2 col4" id="T_b7dd8_row2_col4">40</td>
+<td class="data row2 col5" id="T_b7dd8_row2_col5">3</td>
+<td class="data row2 col6" id="T_b7dd8_row2_col6">0,3</td>
+<td class="data row2 col7" id="T_b7dd8_row2_col7">AUC-ROC</td>
+<td class="data row2 col8" id="T_b7dd8_row2_col8">Bayesian</td>
+<td class="data row2 col9" id="T_b7dd8_row2_col9">Stratified</td>
+<td class="data row2 col10" id="T_b7dd8_row2_col10">GroupKFold</td>
+<td class="data row2 col11" id="T_b7dd8_row2_col11">0,827 (1022, rbf)</td>
+<td class="data row2 col12" id="T_b7dd8_row2_col12">0,842 (1022, rbf)</td>
+<td class="data row2 col13" id="T_b7dd8_row2_col13">307</td>
+<td class="data row2 col14" id="T_b7dd8_row2_col14">rbf</td>
+<td class="data row2 col15" id="T_b7dd8_row2_col15">0.861000</td>
+<td class="data row2 col16" id="T_b7dd8_row2_col16">0.435000</td>
+<td class="data row2 col17" id="T_b7dd8_row2_col17">nan</td>
+<td class="data row2 col18" id="T_b7dd8_row2_col18">0.034000</td>
+<td class="data row2 col19" id="T_b7dd8_row2_col19">0.020000</td>
+<td class="data row2 col20" id="T_b7dd8_row2_col20">MENANG SEMUA baseline (test bersih)</td>
+</tr>
+<tr>
+<td class="data row3 col0" id="T_b7dd8_row3_col0">clean-PaDEL</td>
+<td class="data row3 col1" id="T_b7dd8_row3_col1">PaDEL FP</td>
+<td class="data row3 col2" id="T_b7dd8_row3_col2">Bersih (std PaDEL)</td>
+<td class="data row3 col3" id="T_b7dd8_row3_col3">0,01</td>
+<td class="data row3 col4" id="T_b7dd8_row3_col4">40</td>
+<td class="data row3 col5" id="T_b7dd8_row3_col5">3</td>
+<td class="data row3 col6" id="T_b7dd8_row3_col6">0,15</td>
+<td class="data row3 col7" id="T_b7dd8_row3_col7">AUC-ROC</td>
+<td class="data row3 col8" id="T_b7dd8_row3_col8">Bayesian</td>
+<td class="data row3 col9" id="T_b7dd8_row3_col9">Stratified</td>
+<td class="data row3 col10" id="T_b7dd8_row3_col10">StratifiedKFold</td>
+<td class="data row3 col11" id="T_b7dd8_row3_col11">0,817 (1022, rbf)</td>
+<td class="data row3 col12" id="T_b7dd8_row3_col12">0,807 (1022, sigmoid)</td>
+<td class="data row3 col13" id="T_b7dd8_row3_col13">153</td>
+<td class="data row3 col14" id="T_b7dd8_row3_col14">rbf</td>
+<td class="data row3 col15" id="T_b7dd8_row3_col15">0.805000</td>
+<td class="data row3 col16" id="T_b7dd8_row3_col16">0.374000</td>
+<td class="data row3 col17" id="T_b7dd8_row3_col17">0.407000</td>
+<td class="data row3 col18" id="T_b7dd8_row3_col18">-0.012000</td>
+<td class="data row3 col19" id="T_b7dd8_row3_col19">-0.002000</td>
+<td class="data row3 col20" id="T_b7dd8_row3_col20">Kalah default tipis; hampir setara tuned</td>
+</tr>
+<tr>
+<td class="data row4 col0" id="T_b7dd8_row4_col0">clean-PaDEL</td>
+<td class="data row4 col1" id="T_b7dd8_row4_col1">PaDEL FP</td>
+<td class="data row4 col2" id="T_b7dd8_row4_col2">Bersih (std PaDEL)</td>
+<td class="data row4 col3" id="T_b7dd8_row4_col3">0,01</td>
+<td class="data row4 col4" id="T_b7dd8_row4_col4">40</td>
+<td class="data row4 col5" id="T_b7dd8_row4_col5">3</td>
+<td class="data row4 col6" id="T_b7dd8_row4_col6">0,3</td>
+<td class="data row4 col7" id="T_b7dd8_row4_col7">AUC-ROC</td>
+<td class="data row4 col8" id="T_b7dd8_row4_col8">Bayesian</td>
+<td class="data row4 col9" id="T_b7dd8_row4_col9">Stratified</td>
+<td class="data row4 col10" id="T_b7dd8_row4_col10">StratifiedKFold</td>
+<td class="data row4 col11" id="T_b7dd8_row4_col11">0,817 (1022, rbf)</td>
+<td class="data row4 col12" id="T_b7dd8_row4_col12">0,807 (1022, sigmoid)</td>
+<td class="data row4 col13" id="T_b7dd8_row4_col13">307</td>
+<td class="data row4 col14" id="T_b7dd8_row4_col14">rbf</td>
+<td class="data row4 col15" id="T_b7dd8_row4_col15">0.819000</td>
+<td class="data row4 col16" id="T_b7dd8_row4_col16">0.400000</td>
+<td class="data row4 col17" id="T_b7dd8_row4_col17">0.417000</td>
+<td class="data row4 col18" id="T_b7dd8_row4_col18">0.003000</td>
+<td class="data row4 col19" id="T_b7dd8_row4_col19">0.012000</td>
+<td class="data row4 col20" id="T_b7dd8_row4_col20">MENANG SEMUA baseline &amp; AUC-PR</td>
+</tr>
+<tr>
+<td class="data row5 col0" id="T_b7dd8_row5_col0">clean-RDKit</td>
+<td class="data row5 col1" id="T_b7dd8_row5_col1">PaDEL FP</td>
+<td class="data row5 col2" id="T_b7dd8_row5_col2">Bersih (std RDKit)</td>
+<td class="data row5 col3" id="T_b7dd8_row5_col3">0,01</td>
+<td class="data row5 col4" id="T_b7dd8_row5_col4">40</td>
+<td class="data row5 col5" id="T_b7dd8_row5_col5">3</td>
+<td class="data row5 col6" id="T_b7dd8_row5_col6">0,15</td>
+<td class="data row5 col7" id="T_b7dd8_row5_col7">AUC-ROC</td>
+<td class="data row5 col8" id="T_b7dd8_row5_col8">Bayesian</td>
+<td class="data row5 col9" id="T_b7dd8_row5_col9">Stratified</td>
+<td class="data row5 col10" id="T_b7dd8_row5_col10">StratifiedKFold</td>
+<td class="data row5 col11" id="T_b7dd8_row5_col11">0,859 (1022, rbf)</td>
+<td class="data row5 col12" id="T_b7dd8_row5_col12">0,860 (1022, rbf)</td>
+<td class="data row5 col13" id="T_b7dd8_row5_col13">153</td>
+<td class="data row5 col14" id="T_b7dd8_row5_col14">rbf</td>
+<td class="data row5 col15" id="T_b7dd8_row5_col15">0.839000</td>
+<td class="data row5 col16" id="T_b7dd8_row5_col16">0.311000</td>
+<td class="data row5 col17" id="T_b7dd8_row5_col17">0.423000</td>
+<td class="data row5 col18" id="T_b7dd8_row5_col18">-0.019000</td>
+<td class="data row5 col19" id="T_b7dd8_row5_col19">-0.021000</td>
+<td class="data row5 col20" id="T_b7dd8_row5_col20">KALAH default &amp; tuned; menang efisiensi fitur (-85%)</td>
+</tr>
+<tr>
+<td class="data row6 col0" id="T_b7dd8_row6_col0">clean-RDKit</td>
+<td class="data row6 col1" id="T_b7dd8_row6_col1">PaDEL FP</td>
+<td class="data row6 col2" id="T_b7dd8_row6_col2">Bersih (std RDKit)</td>
+<td class="data row6 col3" id="T_b7dd8_row6_col3">0,01</td>
+<td class="data row6 col4" id="T_b7dd8_row6_col4">40</td>
+<td class="data row6 col5" id="T_b7dd8_row6_col5">3</td>
+<td class="data row6 col6" id="T_b7dd8_row6_col6">0,3</td>
+<td class="data row6 col7" id="T_b7dd8_row6_col7">AUC-ROC</td>
+<td class="data row6 col8" id="T_b7dd8_row6_col8">Bayesian</td>
+<td class="data row6 col9" id="T_b7dd8_row6_col9">Stratified</td>
+<td class="data row6 col10" id="T_b7dd8_row6_col10">StratifiedKFold</td>
+<td class="data row6 col11" id="T_b7dd8_row6_col11">0,859 (1022, rbf)</td>
+<td class="data row6 col12" id="T_b7dd8_row6_col12">0,860 (1022, rbf)</td>
+<td class="data row6 col13" id="T_b7dd8_row6_col13">307</td>
+<td class="data row6 col14" id="T_b7dd8_row6_col14">rbf</td>
+<td class="data row6 col15" id="T_b7dd8_row6_col15">0.840000</td>
+<td class="data row6 col16" id="T_b7dd8_row6_col16">0.294000</td>
+<td class="data row6 col17" id="T_b7dd8_row6_col17">0.376000</td>
+<td class="data row6 col18" id="T_b7dd8_row6_col18">-0.019000</td>
+<td class="data row6 col19" id="T_b7dd8_row6_col19">-0.020000</td>
+<td class="data row6 col20" id="T_b7dd8_row6_col20">KALAH default &amp; tuned; menang efisiensi fitur (-70%)</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 </div>
@@ -8305,7 +9101,7 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -8317,7 +9113,7 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <span class="n">combined</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">combined</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
-<span class="c1"># Excel: TABEL 1 di atas, TABEL 2 di bawah (satu sheet)</span>
+<span class="c1"># Excel: TABEL 1 di atas, TABEL 2 di bawah (satu sheet), baris pemenang di-highlight emas</span>
 <span class="n">sheet</span> <span class="o">=</span> <span class="s2">"Master Comparison"</span>
 <span class="k">with</span> <span class="n">pd</span><span class="o">.</span><span class="n">ExcelWriter</span><span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.xlsx"</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"openpyxl"</span><span class="p">)</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
     <span class="n">rdkit_df</span><span class="o">.</span><span class="n">to_excel</span><span class="p">(</span><span class="n">writer</span><span class="p">,</span> <span class="n">sheet_name</span><span class="o">=</span><span class="n">sheet</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">startrow</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -8327,16 +9123,32 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
     <span class="n">ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"TABEL 1 - Ekstraksi Fitur: RDKit (experiment trial E1-E6)"</span><span class="p">)</span>
     <span class="n">ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="n">start2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"TABEL 2 - Ekstraksi Fitur: PaDEL (Padel Experiment)"</span><span class="p">)</span>
 
-<span class="c1"># Markdown gabungan</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">to_md</span><span class="p">(</span><span class="n">df</span><span class="p">):</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl.styles</span><span class="w"> </span><span class="kn">import</span> <span class="n">PatternFill</span><span class="p">,</span> <span class="n">Font</span>
+    <span class="n">gold_fill</span> <span class="o">=</span> <span class="n">PatternFill</span><span class="p">(</span><span class="n">start_color</span><span class="o">=</span><span class="s2">"FFD54F"</span><span class="p">,</span> <span class="n">end_color</span><span class="o">=</span><span class="s2">"FFD54F"</span><span class="p">,</span> <span class="n">fill_type</span><span class="o">=</span><span class="s2">"solid"</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">highlight_excel_row</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">header_row</span><span class="p">,</span> <span class="n">winner_pos</span><span class="p">):</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="n">header_row</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">winner_pos</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">cell</span> <span class="o">=</span> <span class="n">ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="n">r</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+            <span class="n">cell</span><span class="o">.</span><span class="n">fill</span> <span class="o">=</span> <span class="n">gold_fill</span>
+            <span class="n">cell</span><span class="o">.</span><span class="n">font</span> <span class="o">=</span> <span class="n">Font</span><span class="p">(</span><span class="n">bold</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">highlight_excel_row</span><span class="p">(</span><span class="n">rdkit_df</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">rdkit_df</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_loc</span><span class="p">(</span><span class="n">winner1</span><span class="p">))</span>
+    <span class="n">highlight_excel_row</span><span class="p">(</span><span class="n">padel_df</span><span class="p">,</span> <span class="n">start2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">padel_df</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_loc</span><span class="p">(</span><span class="n">winner2</span><span class="p">))</span>
+
+<span class="c1"># Markdown gabungan (baris pemenang ditandai ** tebal **)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_md</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">winner_idx</span><span class="p">):</span>
     <span class="n">out</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"| "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">,</span> <span class="s2">"|"</span> <span class="o">+</span> <span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">" --- "</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span> <span class="o">+</span> <span class="s2">"|"</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
-        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"| "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">""</span> <span class="k">if</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">r</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="n">cells</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span> <span class="k">if</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">r</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">idx</span> <span class="o">==</span> <span class="n">winner_idx</span><span class="p">:</span>
+            <span class="n">cells</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"**</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">**"</span> <span class="k">if</span> <span class="n">c</span> <span class="k">else</span> <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">]</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"| "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">)</span>
     <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
-<span class="n">md</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"# Master Comparison</span><span class="se">\n\n</span><span class="s2">## TABEL 1 - Ekstraksi RDKit (E1-E6)</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">to_md</span><span class="p">(</span><span class="n">rdkit_df</span><span class="p">)</span>
-      <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">## TABEL 2 - Ekstraksi PaDEL</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">to_md</span><span class="p">(</span><span class="n">padel_df</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">md</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"# Master Comparison</span><span class="se">\n\n</span><span class="s2">## TABEL 1 - Ekstraksi RDKit (E1-E6)</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">to_md</span><span class="p">(</span><span class="n">rdkit_df</span><span class="p">,</span> <span class="n">winner1</span><span class="p">)</span>
+      <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">## TABEL 2 - Ekstraksi PaDEL</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">to_md</span><span class="p">(</span><span class="n">padel_df</span><span class="p">,</span> <span class="n">winner2</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
 <span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">md</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"Tersimpan: master_comparison .csv / .xlsx (2 tabel bertumpuk) / .md"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Tersimpan: master_comparison .csv / .xlsx (baris pemenang emas) / .md (baris pemenang tebal)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"HTML: jalankan 'jupyter nbconvert --to html master_comparison.ipynb' -- tabel di atas otomatis ikut ter-render dgn highlight-nya."</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -8349,7 +9161,87 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Tersimpan: master_comparison .csv / .xlsx (2 tabel bertumpuk) / .md
+<pre>Tersimpan: master_comparison .csv / .xlsx (baris pemenang emas) / .md (baris pemenang tebal)
+HTML: jalankan 'jupyter nbconvert --to html master_comparison.ipynb' -- tabel di atas otomatis ikut ter-render dgn highlight-nya.
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=60370825">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="HTML-khusus-tabel-(tanpa-kode,-buat-dilihat/dibagikan)">HTML khusus tabel (tanpa kode, buat dilihat/dibagikan)<a class="anchor-link" href="#HTML-khusus-tabel-(tanpa-kode,-buat-dilihat/dibagikan)">¶</a></h2>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1467db20">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [6]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">page</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""&lt;!DOCTYPE html&gt;</span>
+<span class="s2">&lt;html lang="id"&gt;</span>
+<span class="s2">&lt;head&gt;</span>
+<span class="s2">&lt;meta charset="utf-8"&gt;</span>
+<span class="s2">&lt;title&gt;Master Comparison - ACO-SVM (RDKit vs PaDEL)&lt;/title&gt;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">  body </span><span class="se">{{</span><span class="s2"> font-family: 'Segoe UI', Arial, sans-serif; max-width: 1100px; margin: 30px auto; padding: 0 16px; color: #222; </span><span class="se">}}</span>
+<span class="s2">  h1 </span><span class="se">{{</span><span class="s2"> font-size: 22px; </span><span class="se">}}</span>
+<span class="s2">  h2 </span><span class="se">{{</span><span class="s2"> font-size: 17px; margin-top: 40px; border-bottom: 2px solid #2c3e50; padding-bottom: 4px; </span><span class="se">}}</span>
+<span class="s2">  .legend </span><span class="se">{{</span><span class="s2"> background: #f0f0f0; border-left: 4px solid #ffd54f; padding: 10px 14px; margin: 14px 0; font-size: 13px; </span><span class="se">}}</span>
+<span class="s2">  .legend b </span><span class="se">{{</span><span class="s2"> background: #ffd54f; padding: 1px 6px; border-radius: 3px; </span><span class="se">}}</span>
+<span class="s2">  table </span><span class="se">{{</span><span class="s2"> border-collapse: collapse; font-size: 12.5px; width: 100%; margin-bottom: 10px; </span><span class="se">}}</span>
+<span class="s2">  th </span><span class="se">{{</span><span class="s2"> background-color: #2c3e50; color: white; padding: 7px 9px; text-align: left; border: 1px solid #999; position: sticky; top: 0; </span><span class="se">}}</span>
+<span class="s2">  td </span><span class="se">{{</span><span class="s2"> padding: 6px 9px; border: 1px solid #ccc; </span><span class="se">}}</span>
+<span class="s2">  tr:nth-child(even) td </span><span class="se">{{</span><span class="s2"> background-color: #f7f7f7; </span><span class="se">}}</span>
+<span class="s2">  .note </span><span class="se">{{</span><span class="s2"> font-size: 12px; color: #666; margin-top: 6px; </span><span class="se">}}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&lt;/head&gt;</span>
+<span class="s2">&lt;body&gt;</span>
+<span class="s2">&lt;h1&gt;Master Comparison — ACO-SVM (RDKit vs PaDEL)&lt;/h1&gt;</span>
+<span class="s2">&lt;p&gt;Perbandingan model ACO-SVM terbaik tiap eksperimen. Tabel 1 = ekstraksi RDKit</span>
+<span class="s2">(&lt;code&gt;experiment trial&lt;/code&gt;, E1-E6). Tabel 2 = ekstraksi PaDEL (&lt;code&gt;Padel Experiment&lt;/code&gt;).&lt;/p&gt;</span>
+<span class="s2">&lt;div class="legend"&gt;</span>
+<span class="s2">  Semua kolom performa (&lt;code&gt;Baseline_Default&lt;/code&gt;, &lt;code&gt;Baseline_Tuned&lt;/code&gt;,</span>
+<span class="s2">  &lt;code&gt;ACO_SVM_AUC_ROC&lt;/code&gt;) memakai metrik AUC-ROC yang sama, beda cuma model &amp; fiturnya.</span>
+<span class="s2">  Baris &lt;b&gt;emas&lt;/b&gt; = AUC-ROC tertinggi di tabel tsb.</span>
+<span class="s2">&lt;/div&gt;</span>
+
+<span class="s2">&lt;h2&gt;TABEL 1 — Ekstraksi RDKit (experiment trial E1-E6)&lt;/h2&gt;</span>
+<span class="si">{</span><span class="n">highlight_winner</span><span class="p">(</span><span class="n">rdkit_df</span><span class="p">,</span><span class="w"> </span><span class="n">winner1</span><span class="p">)</span><span class="o">.</span><span class="n">to_html</span><span class="p">()</span><span class="si">}</span>
+<span class="s2">&lt;p class="note"&gt;Pemenang: </span><span class="si">{</span><span class="n">rdkit_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner1</span><span class="p">,</span><span class="w"> </span><span class="s2">"Eksperimen"</span><span class="p">]</span><span class="si">}</span><span class="s2"> (AUC </span><span class="si">{</span><span class="n">rdkit_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner1</span><span class="p">,</span><span class="w"> </span><span class="s2">"ACO_SVM_AUC_ROC"</span><span class="p">]</span><span class="si">}</span><span class="s2">)&lt;/p&gt;</span>
+
+<span class="s2">&lt;h2&gt;TABEL 2 — Ekstraksi PaDEL&lt;/h2&gt;</span>
+<span class="si">{</span><span class="n">highlight_winner</span><span class="p">(</span><span class="n">padel_df</span><span class="p">,</span><span class="w"> </span><span class="n">winner2</span><span class="p">)</span><span class="o">.</span><span class="n">to_html</span><span class="p">()</span><span class="si">}</span>
+<span class="s2">&lt;p class="note"&gt;Pemenang: </span><span class="si">{</span><span class="n">padel_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner2</span><span class="p">,</span><span class="w"> </span><span class="s2">"Eksperimen"</span><span class="p">]</span><span class="si">}</span><span class="s2"> subset </span><span class="si">{</span><span class="n">padel_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner2</span><span class="p">,</span><span class="w"> </span><span class="s2">"Subset"</span><span class="p">]</span><span class="si">}</span>
+<span class="s2">(AUC </span><span class="si">{</span><span class="n">padel_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">winner2</span><span class="p">,</span><span class="w"> </span><span class="s2">"ACO_SVM_AUC_ROC"</span><span class="p">]</span><span class="si">}</span><span class="s2">) — "dirty (v1)" dikecualikan karena datanya masih bocor.&lt;/p&gt;</span>
+
+<span class="s2">&lt;/body&gt;</span>
+<span class="s2">&lt;/html&gt;"""</span>
+
+<span class="p">(</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"master_comparison_table.html"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Tersimpan: master_comparison_table.html (tabel doang, tanpa kode)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Tersimpan: master_comparison_table.html (tabel doang, tanpa kode)
 </pre>
 </div>
 </div>
@@ -8364,10 +9256,12 @@ Konstan ACO: alpha=1, rho=0,5, iterasi maks=100.</p>
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="Poin-utama">Poin utama<a class="anchor-link" href="#Poin-utama">¶</a></h2><ul>
 <li><strong>Model terbaik keseluruhan = E6-v1 hybrid (RDKit): AUC 0,866, ACO-SVM menang SEMUA baseline</strong> -&gt; kandidat paper (multi-seed).</li>
-<li><strong>Ekstraksi PaDEL kuat:</strong> di data RDKit-clean, baseline PaDEL (0,860) ~ setara hybrid E6-v1 (0,866) &amp; jauh di atas Morgan fp-only E6-v3 (0,811). PaDEL fingerprint &gt; Morgan fingerprint.</li>
-<li><strong>ACO-SVM menang/kalah tergantung representasi:</strong> menang di hybrid (E6-v1), clean-PaDEL, &amp; dirty v2 (test bersih); kalah di clean-RDKit (fingerprint penuh sudah kuat) &amp; descriptor-only.</li>
-<li><strong>Fitur:</strong> ACO memangkas ke 3-307 (baseline 1022) - argumen efisiensi.</li>
+<li><strong>Ekstraksi PaDEL kuat:</strong> di data RDKit-clean, baseline PaDEL (0,860) ~ setara hybrid E6-v1 (0,851 baseline) &amp; jauh di atas Morgan fp-only E6-v3 (0,795-0,829). PaDEL fingerprint &gt; Morgan fingerprint (fp-only vs fp-only).</li>
+<li><strong>ACO-SVM menang/kalah tergantung representasi:</strong> menang di hybrid (E6-v1), E6-v3 S-2, clean-PaDEL, &amp; dirty v2 (test bersih); kalah di clean-RDKit (fingerprint penuh sudah kuat &amp; stabil) &amp; descriptor-only (E6-v2).</li>
+<li><strong>Koreksi dari versi sebelumnya:</strong> E4 sebenarnya KALAH baseline default (bukan menang) -- versi lama salah tulis di Verdict, sudah dibetulkan berdasar <code>delta_vs_default</code> asli (-0,008).</li>
+<li><strong>Fitur:</strong> ACO memangkas ke 3-307 (baseline 60-2048 tergantung representasi) - argumen efisiensi tetap berlaku walau AUC tidak selalu naik.</li>
 <li><code>dirty (v1)</code> optimis (kebocoran belum dipisah); <code>dirty v2</code> memisah leak/clean (auc yang ditampilkan = test bersih).</li>
+<li>Baris berwarna <strong>hijau</strong> = ACO-SVM menang vs default &amp; tuned; <strong>merah</strong> = kalah dua-duanya; <strong>kuning</strong> = menang salah satu; <strong>abu-abu</strong> = metrik F1 (bukan AUC-ROC, N/A).</li>
 </ul>
 </div>
 </div>
