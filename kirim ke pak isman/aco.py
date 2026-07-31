@@ -89,7 +89,7 @@ class ACOFeatureSelector:
             X[:, subset],
             y,
             cv=cv,
-            scoring="roc_auc",  # threshold-independent; SVC pakai decision_function
+            scoring="roc_auc",
             n_jobs=1,  # paralelisasi dilakukan di level semut, bukan di sini
         )
         return float(scores.mean())
@@ -99,7 +99,6 @@ class ACOFeatureSelector:
         y = np.asarray(y)
         n_features = X.shape[1]
 
-        # Tentukan ukuran subset per semut
         if self.subset_size is not None:
             subset_size = int(self.subset_size)
         else:
@@ -108,9 +107,8 @@ class ACOFeatureSelector:
 
         rng = np.random.default_rng(self.random_state)
 
-        # --- Inisialisasi feromon & heuristik ---
         tau = np.full(n_features, float(self.tau0))
-        # Informasi heuristik: mutual information fitur -> label (dihitung sekali)
+        # heuristik: mutual information fitur->label, dihitung sekali (bukan tiap iterasi)
         mi = mutual_info_classif(
             X, y, discrete_features="auto", random_state=self.random_state
         )
@@ -124,17 +122,13 @@ class ACOFeatureSelector:
         history = []
         no_improve = 0
 
-        # --- Loop iterasi ---
         for it in range(self.n_iterations):
             base_weights = (tau ** self.alpha) * (eta ** self.beta)
-
-            # Tiap semut membangun subset
             subsets = [
                 self._construct_subset(base_weights, subset_size, rng)
                 for _ in range(self.n_ants)
             ]
 
-            # Evaluasi tiap subset dengan SVM (paralel antar semut)
             cv_seed = int(rng.integers(0, 2**31 - 1))
             scores = Parallel(n_jobs=self.n_jobs)(
                 delayed(self._evaluate_subset)(X, y, subset, cv_seed)
@@ -142,7 +136,6 @@ class ACOFeatureSelector:
             )
             scores = np.asarray(scores)
 
-            # Perbarui solusi terbaik (iterasi & global)
             iter_best = int(scores.argmax())
             iter_best_subset = subsets[iter_best]
             iter_best_score = scores[iter_best]
@@ -153,9 +146,8 @@ class ACOFeatureSelector:
             else:
                 no_improve += 1
 
-            # Update feromon -- elitist: evaporasi dulu, baru deposit oleh semut terbaik
             tau *= (1.0 - self.rho)          # evaporasi
-            tau[iter_best_subset] += self.Q  # deposit oleh semut terbaik iterasi
+            tau[iter_best_subset] += self.Q  # deposit elitist: cuma semut terbaik iterasi ini
 
             history.append(best_score)
             if self.verbose:
@@ -166,7 +158,6 @@ class ACOFeatureSelector:
                     f"|subset|={subset_size}"
                 )
 
-            # Early stopping: berhenti bila tak membaik selama `patience` iterasi
             if self.patience is not None and no_improve >= self.patience:
                 if self.verbose:
                     print(
