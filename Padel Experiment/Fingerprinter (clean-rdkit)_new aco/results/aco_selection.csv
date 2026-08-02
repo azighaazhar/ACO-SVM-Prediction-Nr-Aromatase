@@ -1,0 +1,4 @@
+kernel,n_fitur,auc_cv,fitness,iter_jalan,detik
+rbf,57,0.81,0.8052,37,732.4
+poly,59,0.7037,0.7038,38,482.3
+linear,50,0.7758,0.7745,37,946.4

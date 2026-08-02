@@ -1,0 +1,7 @@
+mode,kernel,n_fitur,auc_train,auc_test,gap_train_test,auc_pr,f1,f1_tuned,params
+default,rbf,1022,0.9985,0.8283,0.1702,0.2595,0.3333,0.3497,default
+default,poly,1022,0.998,0.7356,0.2624,0.2871,0.3733,0.3602,default
+default,linear,1022,0.9985,0.6489,0.3497,0.1434,0.2304,0.2347,default
+tuned,rbf,1022,0.9991,0.8347,0.1644,0.222,0.2677,0.3383,"{""kernel"": ""rbf"", ""C"": 991.5433114580113, ""gamma"": 0.016837272906286397, ""class_weight"": ""balanced""}"
+tuned,poly,1022,0.9327,0.8277,0.1051,0.2809,0.2969,0.314,"{""kernel"": ""poly"", ""C"": 10.119170061150587, ""gamma"": 0.0005365874484121167, ""degree"": 2, ""class_weight"": ""balanced""}"
+tuned,linear,1022,0.983,0.7773,0.2057,0.2151,0.2867,0.3229,"{""kernel"": ""linear"", ""C"": 0.010101028657600269, ""class_weight"": ""balanced""}"
