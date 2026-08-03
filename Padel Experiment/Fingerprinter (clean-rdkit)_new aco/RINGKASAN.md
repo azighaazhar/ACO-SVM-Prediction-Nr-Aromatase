@@ -20,13 +20,17 @@ sekaligus menerapkan mekanika ACO yang benar (bukan sekadar peringkat heuristik)
 - Molekul dibersihkan dengan **RDKit** (salt strip → uncharge → tautomer canonical → dedup by
   canonical SMILES), lalu difingerprint di PaDEL dengan standardisasi PaDEL **dimatikan** (biar
   tidak dobel-standardisasi). **5.570 molekul**, aktif **253 (4,54%)**.
-- **Data fitur disalin** dari eksperimen `Fingerprinter (clean-rdkit)` (`X.npy`, `y.npy`, `ids.npy`,
-  `feature_names.txt`), **diverifikasi identik lewat hash**. Yang disalin hanya matriks fitur;
-  seluruh engine & notebook ditulis dari nol khusus eksperimen ini (independen). Notebook memuat
-  file lokal di `data/processed/features/` — tidak menyentuh folder lain saat dijalankan.
-  > Catatan: karena matriks fingerprint disalin jadi, langkah hulu (`.smi` → standardisasi RDKit →
-  > ekstraksi PaDEL → `clean_molecules.csv`) tidak diulang di folder ini; jejaknya ada di folder
-  > `Fingerprinter (clean-rdkit)` asal.
+- **Seluruh data disalin verbatim** dari eksperimen `Fingerprinter (clean-rdkit)` — `input_smi/`,
+  `padel_output/`, `clean_molecules.csv`, dan matriks fitur (`X.npy`, `y.npy`, `ids.npy`,
+  `feature_names.txt`) — **diverifikasi identik lewat hash** (md5 cocok persis ke sumber).
+  Sengaja **TIDAK diekstrak ulang dari nol** (bukan dijalankan ulang lewat RDKit/PaDEL) — ini
+  keputusan sengaja, bukan langkah yang kelewat: eksperimen ini menguji **mesin ACO baru**,
+  jadi representasi fitur harus persis sama dengan `clean-rdkit` (ACO lama) supaya satu-satunya
+  variabel yang berubah adalah algoritma ACO-nya. Kalau PaDEL dijalankan ulang dari `.smi`, gak
+  ada jaminan 100% deterministik (tools Java eksternal) — risiko diam-diam menghasilkan fitur
+  sedikit berbeda dan mencemari perbandingan ACO-lama-vs-ACO-baru. Seluruh engine & notebook
+  (kode pemrosesan, ACO, tuning, evaluasi) tetap ditulis dari nol khusus eksperimen ini
+  (independen) — yang disalin murni datanya, bukan kode/logic-nya.
 - **Split 70/30 stratified** (seed 42): satu split tetap agar evaluasi akhir di data uji yang
   belum pernah dilihat model.
 
