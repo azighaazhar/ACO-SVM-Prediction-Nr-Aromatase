@@ -23,7 +23,8 @@
    - Coba **multi-seed** (biar tau seberapa stabil hasilnya, bukan cuma 1 kali run)
    - Boleh masukin **kernel sigmoid** juga sebagai pembanding (meski dikenal gak stabil — justru
      itu yang mau dibuktikan dengan data, bukan cuma diklaim teori)
-   - **VT diperkecil lagi** supaya fitur setelah filter jadi sekitar **~400** (sekarang VT=0,01
+   - **VT diperkecil lagi** supaya fitur setelah filter jadi **di bawah 400** (target: 200-an
+     besar sampai 300-an besar — bukan angka pasti, rentang) (sekarang VT=0,01
      cuma buang 2 dari 1024 bit)
 5. Diputuskan: **folder `Fingerprinter (clean-rdkit)` yang lama ditimpa** dengan pipeline penuh
    (dari standardisasi RDKit sampai evaluasi akhir, versi revisi) — biar dari luar keliatan
@@ -45,12 +46,13 @@
 
 ## 2. Tiga hal yang WAJIB dikerjakan (dari Bu Angel)
 
-### 2.1 VT diperkecil ke ~400 fitur
+### 2.1 VT diperkecil ke di bawah 400 fitur (200-300an)
 
 Sekarang `VarianceThreshold(0.01)` di `engine/features.py`/`variance_filter()` cuma buang 2 dari
-1024 bit (hampir semua bit PaDEL informatif, beda dari Morgan FP). Untuk dapet ~400 fitur, perlu
-**dikalibrasi dulu** (jangan tebak angka) — coba beberapa nilai threshold (0,02 / 0,05 / 0,08 /
-dst), catat berapa fitur yang lolos di tiap nilai, pilih yang paling dekat ke 400. Terapkan
+1024 bit (hampir semua bit PaDEL informatif, beda dari Morgan FP). Target barunya **di bawah 400
+fitur — rentang 200-an besar sampai 300-an besar** (bukan angka pasti 400, itu cuma batas atas).
+Perlu **dikalibrasi dulu** (jangan tebak angka) — coba beberapa nilai threshold (0,02 / 0,05 / 0,08 /
+dst), catat berapa fitur yang lolos di tiap nilai, pilih yang jatuh di rentang itu. Terapkan
 threshold yang sama konsisten di semua notebook yang manggil `variance_filter`/`VarianceThreshold`
 (baseline & ACO harus pakai VT yang sama, karena `vt_mask.npy` dipakai bareng oleh notebook hilir).
 
@@ -113,7 +115,7 @@ sendiri):**
 1. **Kalibrasi VT dulu** (§2.1) — murah & cepat, hasilnya jadi prasyarat langkah berikutnya.
 2. **Tambah sigmoid ke engine** (§2.2) — independen, bisa dikerjakan sebelum/sesudah #1.
 3. **WAJIB: ulang smoke-test kalibrasi ACO** (`prescreen_k`/`beta`/`w_size` — persis pola di
-   `_new aco/smoketest/smoke_kalibrasi.ipynb`) di ruang fitur BARU (~400, bukan 1022). Config lama
+   `_new aco/smoketest/smoke_kalibrasi.ipynb`) di ruang fitur BARU (200-300an, bukan 1022). Config lama
    dikalibrasi buat 1022 fitur, BELUM TENTU masih pas di ruang yang lebih kecil — jangan asumsikan
    otomatis benar, harus dibuktikan ulang empiris (lihat kurva konvergensi gak datar, dst — sama
    metodologi pembuktian yang dipakai sebelumnya).
@@ -138,13 +140,13 @@ Dengan sigmoid (jadi 4 kernel) DAN multi-seed (misal 5 seed): estimasi kasar
 kemungkinan besar dijalankan di Windows (bukan Mac, sesuai kebiasaan project ini untuk komputasi
 berat — lihat `HANDOFF.md` root), dan mungkin perlu dibiarkan jalan lama/semalaman.
 
-Catatan: VT baru (~400 fitur, turun dari 1022) kemungkinan bikin tiap evaluasi SVM sedikit lebih
+Catatan: VT baru (200-300an fitur, turun dari 1022) kemungkinan bikin tiap evaluasi SVM sedikit lebih
 cepat (dimensi lebih kecil), jadi estimasi di atas kemungkinan agak pesimis (real-nya bisa lebih
 cepat) — tapi tetap harus dianggap perhitungan jam, bukan menit.
 
 ## 5. Checklist ringkas
 
-- [ ] Kalibrasi VT → temukan threshold utk ~400 fitur
+- [ ] Kalibrasi VT → temukan threshold utk fitur di bawah 400 (rentang 200-300an)
 - [ ] Sanity check: baseline VT baru gak anjlok drastis vs VT lama (0,01)
 - [ ] Tambah sigmoid: `engine/aco.py` (`_make_evaluator`), `engine/tuning.py` (`_search_space`),
       semua `KERNELS = [...]` di notebook
