@@ -63,6 +63,23 @@ kepotong sebelum sempat dinilai. VT tinggi berisiko buang substruktur langka-tap
 diterapkan di sini, **cek dulu baseline gak anjlok drastis** dibanding baseline VT lama (0,01)
 sebagai sanity check — kalau anjlok tajam, itu sinyal VT baru kelewat agresif.
 
+**PRINSIP FAIRNESS — WAJIB, tidak bisa dinegosiasikan:** VT threshold yang dipilih itu **SATU
+angka yang sama, dipakai baseline DAN ACO tanpa kecuali**. Kalau nanti sanity check ternyata
+anjlok parah, **JANGAN** "selamatkan" baseline dengan kasih dia VT yang lebih longgar sendiri
+(beda dari yang dipakai ACO) — itu ngerusak fairness perbandingan, sama persis masalahnya kayak
+isu Grid-Search-vs-Bayesian yang sudah dibahas & ditolak (lihat §2.4). Kalau sanity check anjlok,
+urutan yang benar:
+1. Cek dulu bukan bug (misal `vt_mask` salah pasang, atau baseline masih pakai hyperparameter
+   default/tuned sisa dari ruang 1022 fitur, belum disesuaikan ke ruang fitur baru).
+2. Kalau bukan bug, coba nilai threshold LAIN yang **masih di rentang yang disepakati**
+   (200-300an, di bawah 400) — rentang itu ada ruang gerak, bukan 1 angka mati. Cari titik yang
+   paling longgar (paling dekat ke batas atas ~300an) yang masih menghasilkan performa wajar.
+3. Kalau BAHKAN opsi paling longgar dalam rentang itu tetap anjlok parah — itu **bukan alasan
+   keluar dari rentang / kasih VT beda ke baseline**. Itu temuan yang harus dilaporkan JUJUR ke
+   Bu Angel apa adanya ("sudah dicoba seluruh rentang yang diminta, opsi paling longgar pun tetap
+   turun signifikan dibanding VT=0,01 lama — kemungkinan PaDEL fingerprint bawa sinyal penting
+   bahkan di bit varians rendah, beda karakteristik dari Morgan FP"), bukan hasil yang "diakalin".
+
 ### 2.2 Tambah kernel sigmoid
 
 Perlu disentuh di 3 tempat:
@@ -101,14 +118,34 @@ beda-beda, lalu agregasi.
 - (opsional) Box plot jumlah fitur per kernel — ACO variable-size, ukuran subset bisa beda tiap
   seed, worth divisualisasikan konsistensinya juga.
 
-**Keputusan yang HARUS diputuskan dulu bareng user sebelum implementasi (jangan diasumsikan
-sendiri):**
+**SUDAH DIPUTUSKAN (final, jangan didebat ulang):**
+- **Baseline (default & tuned) IKUT di-multi-seed juga**, bukan cuma ACO — supaya perbandingan
+  tetap konsisten/apple-to-apple (kalau cuma ACO yang di-multi-seed sementara baseline cuma 1 run,
+  itu gak adil).
+
+**Masih perlu diputuskan bareng user sebelum implementasi:**
 - Berapa jumlah seed? (usulan sesi Mac: 5 — cukup buat lihat pola, gak terlalu mahal secara waktu)
-- Baseline (non-ACO, default & tuned) ikut di-multi-seed juga, atau cukup ACO doang? (usulan:
-  IKUT juga, biar perbandingan konsisten — kalau cuma ACO yang di-multi-seed sementara baseline
-  cuma 1 run, itu gak adil/gak apple-to-apple)
 - Nilai seed spesifik (misal daftar tetap `[42,43,44,45,46]` biar tetap reproducible, bukan
   benar-benar random tiap dijalankan ulang)
+
+### 2.4 Metode tuning — TETAP Bayesian Optuna di baseline DAN ACO-subset (final)
+
+Sempat muncul pertimbangan (dari bimbingan Bu Angel): pakai Grid Search buat baseline-tuned
+(bukan Bayesian Optuna), karena Optuna kita ternyata sangat kuat ("bisa saingan transformer") dan
+dikhawatirkan baseline yang terlalu kuat "membunuh" narasi kontribusi ACO. **Ini SUDAH DIPUTUSKAN
+DITOLAK** — baseline & ACO-subset tetap sama-sama pakai Bayesian Optuna (`tune_svm()`, 60 trial),
+budget tuning identik.
+
+**Alasan:** kalau baseline pakai metode tuning yang lebih lemah (Grid Search) sementara ACO-subset
+pakai yang lebih kuat (Bayesian), itu ngerusak validitas perbandingan "tuned-vs-tuned" yang jadi
+prinsip inti eksperimen ini sejak awal — kalau ACO menang nanti, gak bisa dibedain itu karena
+seleksi fiturnya bagus atau cuma karena metode tuning-nya beda kekuatan. Sama prinsipnya kayak
+kenapa VT harus sama antara baseline & ACO (§2.1).
+
+Kalau baseline-tuned (Bayesian) ternyata hasilnya sangat kuat, itu **temuan jujur** yang tetap
+dilaporkan lengkap di skripsi — cara mengelola narasinya ada di tahap PENULISAN (framing ke arah
+parsimoni/ketahanan-overfitting ACO, bukan cuma AUC mentah), bukan dengan melemahkan metodologi
+eksperimennya.
 
 ## 3. Urutan pengerjaan yang disarankan (biar gak numpuk confounding)
 
@@ -146,14 +183,21 @@ cepat) — tapi tetap harus dianggap perhitungan jam, bukan menit.
 
 ## 5. Checklist ringkas
 
-- [ ] Kalibrasi VT → temukan threshold utk fitur di bawah 400 (rentang 200-300an)
-- [ ] Sanity check: baseline VT baru gak anjlok drastis vs VT lama (0,01)
+- [ ] Kalibrasi VT → temukan threshold utk fitur di bawah 400 (rentang 200-300an), **threshold
+      SAMA buat baseline & ACO, jangan dibedain** (lihat prinsip fairness §2.1)
+- [ ] Sanity check: baseline VT baru gak anjlok drastis vs VT lama (0,01) — kalau anjlok, ikuti
+      prosedur di §2.1 (cek bug → coba titik lain dalam rentang → kalau tetap anjlok, laporkan
+      jujur ke Bu Angel, JANGAN kasih baseline VT beda)
+- [ ] Tuning baseline & ACO-subset TETAP Bayesian Optuna keduanya (final, lihat §2.4 — Grid Search
+      buat baseline sudah ditolak)
 - [ ] Tambah sigmoid: `engine/aco.py` (`_make_evaluator`), `engine/tuning.py` (`_search_space`),
       semua `KERNELS = [...]` di notebook
 - [ ] Ulang smoke-test kalibrasi ACO di ruang fitur baru (jangan reuse config lama mentah-mentah)
 - [ ] Uji 1 seed penuh, cek hasil masuk akal
-- [ ] Putuskan bareng user: jumlah seed, baseline ikut multi-seed atau tidak, daftar nilai seed
-- [ ] Implementasi loop multi-seed + agregasi (`multiseed_raw.csv`, `multiseed_summary.csv`)
+- [ ] Putuskan bareng user: jumlah seed & daftar nilai seed spesifik (baseline ikut multi-seed
+      sudah final — lihat §2.3)
+- [ ] Implementasi loop multi-seed (ACO **dan** baseline) + agregasi (`multiseed_raw.csv`,
+      `multiseed_summary.csv`)
 - [ ] Bikin 2-3 visualisasi baru (box plot AUC, bar+error bar, opsional box plot n_fitur)
 - [ ] Susun struktur folder final (gabung preprocessing lama + pipeline revisi baru)
 - [ ] Tulis ulang `RINGKASAN.md` folder ini dengan narasi hasil final (ganti dokumen rencana ini)
