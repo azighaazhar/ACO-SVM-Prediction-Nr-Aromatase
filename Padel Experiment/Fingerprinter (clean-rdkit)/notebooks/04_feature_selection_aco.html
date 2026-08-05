@@ -7796,21 +7796,17 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e172edf6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=2d6c0c75">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="04-%E2%80%94-Seleksi-Fitur-ACO-(Fingerprinter-CLEAN-RDKit)">04 — Seleksi Fitur ACO (Fingerprinter CLEAN-RDKit)<a class="anchor-link" href="#04-%E2%80%94-Seleksi-Fitur-ACO-(Fingerprinter-CLEAN-RDKit)">¶</a></h1><p>ACO memilih subset fitur (parameter E5/E6: pop 40, beta 3, alpha 1, rho 0,5, maks 100 iter
-patience 20), fitness ROC-AUC 5-fold CV, <strong>n_jobs −1</strong>. <strong>Sweep subset_frac {0,15 ; 0,3}</strong>.
-Mesin: <code>engine/aco.py</code> (<code>AntColonyFeatureSelector</code>).</p>
-<p>Output: subset -&gt; <code>data/processed/aco_subset/</code>, ringkasan -&gt; <code>results/aco_summary.csv</code>,
-kurva -&gt; <code>figures/aco_convergence.png</code>.</p>
+<h1 id="04-%E2%80%94-Seleksi-fitur-ACO-(4-kernel)">04 — Seleksi fitur ACO (4 kernel)<a class="anchor-link" href="#04-%E2%80%94-Seleksi-fitur-ACO-(4-kernel)">¶</a></h1><p>ACO variable-size (fitness sadar-ukuran + local pheromone update) dengan pra-saring MI, dijalankan terpisah per evaluator kernel. Config di header. Tiap kernel menghasilkan subset sendiri.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=39bbfd97">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=37ddefaf">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7818,66 +7814,32 @@ kurva -&gt; <code>figures/aco_convergence.png</code>.</p>
 <div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-
-<span class="n">NB_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span>
-<span class="n">EXP_DIR</span> <span class="o">=</span> <span class="n">NB_DIR</span><span class="o">.</span><span class="n">parent</span> <span class="k">if</span> <span class="n">NB_DIR</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"notebooks"</span> <span class="k">else</span> <span class="n">NB_DIR</span>
-<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">EXP_DIR</span><span class="p">))</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span><span class="o">,</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="o">,</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="p">;</span> <span class="n">matplotlib</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="s2">"Agg"</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="n">BASE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">(),</span> <span class="s2">".."</span><span class="p">))</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">BASE</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">pipeline</span> <span class="k">as</span> <span class="n">pl</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">engine.features</span><span class="w"> </span><span class="kn">import</span> <span class="n">variance_filter</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">engine.aco</span><span class="w"> </span><span class="kn">import</span> <span class="n">AntColonyFeatureSelector</span>
-
-<span class="n">PROC</span> <span class="o">=</span> <span class="n">EXP_DIR</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"processed"</span>
-<span class="n">ACO_DIR</span> <span class="o">=</span> <span class="n">PROC</span> <span class="o">/</span> <span class="s2">"aco_subset"</span><span class="p">;</span> <span class="n">ACO_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">RESULTS</span> <span class="o">=</span> <span class="n">EXP_DIR</span> <span class="o">/</span> <span class="s2">"results"</span><span class="p">;</span> <span class="n">RESULTS</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">FIGURES</span> <span class="o">=</span> <span class="n">EXP_DIR</span> <span class="o">/</span> <span class="s2">"figures"</span><span class="p">;</span> <span class="n">FIGURES</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-
-<span class="n">SEED</span> <span class="o">=</span> <span class="mi">42</span><span class="p">;</span> <span class="n">N_JOBS</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
-<span class="n">SMOKE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NB_SMOKE"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"1"</span>
-<span class="n">POP</span> <span class="o">=</span> <span class="mi">4</span> <span class="k">if</span> <span class="n">SMOKE</span> <span class="k">else</span> <span class="mi">40</span>
-<span class="n">N_ITER</span> <span class="o">=</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">SMOKE</span> <span class="k">else</span> <span class="mi">100</span>
-<span class="n">BETA</span><span class="p">,</span> <span class="n">PATIENCE</span> <span class="o">=</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mi">20</span>
-<span class="n">SCENARIO</span><span class="p">,</span> <span class="n">VT</span> <span class="o">=</span> <span class="s2">"S-1"</span><span class="p">,</span> <span class="mf">0.01</span>
-<span class="n">SUBSET_FRACS</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.15</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">]</span>
-
-<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">PROC</span> <span class="o">/</span> <span class="s2">"features"</span> <span class="o">/</span> <span class="s2">"X.npy"</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-<span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">PROC</span> <span class="o">/</span> <span class="s2">"features"</span> <span class="o">/</span> <span class="s2">"y.npy"</span><span class="p">)</span>
-<span class="n">train_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">PROC</span> <span class="o">/</span> <span class="s2">"split"</span> <span class="o">/</span> <span class="s2">"train_idx.npy"</span><span class="p">);</span> <span class="n">test_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">PROC</span> <span class="o">/</span> <span class="s2">"split"</span> <span class="o">/</span> <span class="s2">"test_idx.npy"</span><span class="p">)</span>
-<span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">train_idx</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">train_idx</span><span class="p">]</span>
-<span class="n">X_tr_vt</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">n_kept</span> <span class="o">=</span> <span class="n">variance_filter</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">X</span><span class="p">[</span><span class="n">test_idx</span><span class="p">],</span> <span class="n">VT</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Fitur setelah VT </span><span class="si">{</span><span class="n">VT</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">n_kept</span><span class="si">}</span><span class="s2"> | latih </span><span class="si">{</span><span class="n">X_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> | ACO(pop=</span><span class="si">{</span><span class="n">POP</span><span class="si">}</span><span class="s2">,iter=</span><span class="si">{</span><span class="n">N_ITER</span><span class="si">}</span><span class="s2">) fracs=</span><span class="si">{</span><span class="n">SUBSET_FRACS</span><span class="si">}</span><span class="s2"> n_jobs=</span><span class="si">{</span><span class="n">N_JOBS</span><span class="si">}</span><span class="s2"> smoke=</span><span class="si">{</span><span class="n">SMOKE</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.feature_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">VarianceThreshold</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.model_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">StratifiedKFold</span>
+<span class="n">FEAT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">,</span> <span class="s2">"processed"</span><span class="p">,</span> <span class="s2">"features"</span><span class="p">)</span>
+<span class="n">SPLIT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">,</span> <span class="s2">"processed"</span><span class="p">,</span> <span class="s2">"split"</span><span class="p">)</span>
+<span class="n">RESULTS</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="s2">"results"</span><span class="p">);</span> <span class="n">FIGURES</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="s2">"figures"</span><span class="p">);</span> <span class="n">MODELS</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="s2">"models"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="n">SPLIT</span><span class="p">,</span> <span class="n">RESULTS</span><span class="p">,</span> <span class="n">FIGURES</span><span class="p">,</span> <span class="n">MODELS</span><span class="p">):</span> <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">VT</span> <span class="o">=</span> <span class="mf">0.15</span><span class="p">;</span> <span class="n">SEED</span> <span class="o">=</span> <span class="mi">42</span><span class="p">;</span> <span class="n">N_TRIALS</span> <span class="o">=</span> <span class="mi">50</span>
+<span class="n">KERNELS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"rbf"</span><span class="p">,</span> <span class="s2">"poly"</span><span class="p">,</span> <span class="s2">"linear"</span><span class="p">,</span> <span class="s2">"sigmoid"</span><span class="p">]</span>
+<span class="n">ACO_CFG</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_ants</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">xi</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">tau0</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+               <span class="n">w_auc</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">w_size</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">prescreen_k</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">patience</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">FEAT</span><span class="p">,</span> <span class="s2">"X.npy"</span><span class="p">));</span> <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">FEAT</span><span class="p">,</span> <span class="s2">"y.npy"</span><span class="p">))</span>
 </pre></div>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
-</div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Fitur setelah VT 0.01: 1022 | latih 4456 | ACO(pop=40,iter=100) fracs=[0.15, 0.3] n_jobs=-1 smoke=False
-</pre>
-</div>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=73a7afdd">
-<div class="jp-Cell-inputWrapper" tabindex="0">
-<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
-</div>
-<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
-</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Jalankan-ACO-untuk-tiap-subset_frac">Jalankan ACO untuk tiap subset_frac<a class="anchor-link" href="#Jalankan-ACO-untuk-tiap-subset_frac">¶</a></h2>
-</div>
-</div>
-</div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=02e982a1">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2f5edf3e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7885,24 +7847,12 @@ kurva -&gt; <code>figures/aco_convergence.png</code>.</p>
 <div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="n">histories</span> <span class="o">=</span> <span class="p">{}</span>
-<span class="k">for</span> <span class="n">frac</span> <span class="ow">in</span> <span class="n">SUBSET_FRACS</span><span class="p">:</span>
-    <span class="n">tag</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">SCENARIO</span><span class="si">}</span><span class="s2">_frac</span><span class="si">{</span><span class="n">frac</span><span class="si">}</span><span class="s2">"</span>
-    <span class="n">aco</span> <span class="o">=</span> <span class="n">AntColonyFeatureSelector</span><span class="p">(</span><span class="n">n_ants</span><span class="o">=</span><span class="n">POP</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="n">N_ITER</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="n">BETA</span><span class="p">,</span> <span class="n">subset_frac</span><span class="o">=</span><span class="n">frac</span><span class="p">,</span>
-                                   <span class="n">patience</span><span class="o">=</span><span class="n">PATIENCE</span><span class="p">,</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">SEED</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="n">N_JOBS</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">();</span> <span class="n">aco</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_tr_vt</span><span class="p">,</span> <span class="n">y_train</span><span class="p">);</span> <span class="n">runtime</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
-    <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ACO_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">_features.npy"</span><span class="p">,</span> <span class="n">aco</span><span class="o">.</span><span class="n">best_subset_</span><span class="p">)</span>
-    <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ACO_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">_history.npy"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">aco</span><span class="o">.</span><span class="n">history_</span><span class="p">))</span>
-    <span class="n">histories</span><span class="p">[</span><span class="n">tag</span><span class="p">]</span> <span class="o">=</span> <span class="n">aco</span><span class="o">.</span><span class="n">history_</span>
-    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"tag"</span><span class="p">:</span> <span class="n">tag</span><span class="p">,</span> <span class="s2">"scenario"</span><span class="p">:</span> <span class="n">SCENARIO</span><span class="p">,</span> <span class="s2">"vt"</span><span class="p">:</span> <span class="n">VT</span><span class="p">,</span> <span class="s2">"subset_frac"</span><span class="p">:</span> <span class="n">frac</span><span class="p">,</span>
-                 <span class="s2">"n_features_vt"</span><span class="p">:</span> <span class="n">n_kept</span><span class="p">,</span> <span class="s2">"subset_size"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">aco</span><span class="o">.</span><span class="n">subset_size_</span><span class="p">),</span>
-                 <span class="s2">"best_cv_auc"</span><span class="p">:</span> <span class="n">aco</span><span class="o">.</span><span class="n">best_score_</span><span class="p">,</span> <span class="s2">"n_iter_run"</span><span class="p">:</span> <span class="n">aco</span><span class="o">.</span><span class="n">n_iter_run_</span><span class="p">,</span> <span class="s2">"runtime_sec"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">runtime</span><span class="p">,</span> <span class="mi">1</span><span class="p">)})</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">] subset </span><span class="si">{</span><span class="n">aco</span><span class="o">.</span><span class="n">subset_size_</span><span class="si">}</span><span class="s2"> | cv_auc </span><span class="si">{</span><span class="n">aco</span><span class="o">.</span><span class="n">best_score_</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">aco</span><span class="o">.</span><span class="n">n_iter_run_</span><span class="si">}</span><span class="s2"> iter | </span><span class="si">{</span><span class="n">runtime</span><span class="o">/</span><span class="mi">60</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> menit"</span><span class="p">)</span>
-
-<span class="n">aco_summary</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
-<span class="n">aco_summary</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">RESULTS</span> <span class="o">/</span> <span class="s2">"aco_summary.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">aco_summary</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">tr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SPLIT</span><span class="p">,</span> <span class="s2">"train_idx.npy"</span><span class="p">));</span> <span class="n">vt_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SPLIT</span><span class="p">,</span> <span class="s2">"vt_mask.npy"</span><span class="p">))</span>
+<span class="n">Xtr_vt</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">tr</span><span class="p">][:,</span> <span class="n">vt_mask</span><span class="p">];</span> <span class="n">ytr</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">tr</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"config ACO:"</span><span class="p">,</span> <span class="n">ACO_CFG</span><span class="p">)</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+<span class="n">subsets</span><span class="p">,</span> <span class="n">hist</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">aco_select</span><span class="p">(</span><span class="n">Xtr_vt</span><span class="p">,</span> <span class="n">ytr</span><span class="p">,</span> <span class="n">KERNELS</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ACO_CFG</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">SEED</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"selesai"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span><span class="o">-</span><span class="n">t0</span><span class="p">),</span> <span class="s2">"detik"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -7915,541 +7865,43 @@ kurva -&gt; <code>figures/aco_convergence.png</code>.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   1/100 | AUC terbaik 0.8057 | |subset|=153
+<pre>config ACO: {'n_ants': 25, 'n_iter': 30, 'alpha': 1.0, 'beta': 0.5, 'rho': 0.5, 'xi': 0.1, 'q': 1.0, 'tau0': 1.0, 'w_auc': 0.95, 'w_size': 0.05, 'prescreen_k': None, 'n_folds': 5, 'patience': 10, 'n_jobs': -1}
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   2/100 | AUC terbaik 0.8214 | |subset|=153
+<pre>selesai 746 detik
 </pre>
 </div>
 </div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   3/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   4/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   5/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   6/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   7/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   8/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   9/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  10/100 | AUC terbaik 0.8214 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  11/100 | AUC terbaik 0.8280 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  12/100 | AUC terbaik 0.8280 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  13/100 | AUC terbaik 0.8296 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  14/100 | AUC terbaik 0.8296 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  15/100 | AUC terbaik 0.8297 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  16/100 | AUC terbaik 0.8297 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  17/100 | AUC terbaik 0.8297 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  18/100 | AUC terbaik 0.8297 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  19/100 | AUC terbaik 0.8297 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  20/100 | AUC terbaik 0.8297 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  21/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  22/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  23/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  24/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  25/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  26/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  27/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  28/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  29/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  30/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  31/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  32/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  33/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  34/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  35/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  36/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  37/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  38/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  39/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  40/100 | AUC terbaik 0.8305 | |subset|=153
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  41/100 | AUC terbaik 0.8305 | |subset|=153
-  &gt;&gt; early stop @ iter 41 (stagnan 20 iterasi)
-[S-1_frac0.15] subset 153 | cv_auc 0.8305 | 41 iter | 38.5 menit
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   1/100 | AUC terbaik 0.7897 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   2/100 | AUC terbaik 0.8007 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   3/100 | AUC terbaik 0.8065 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   4/100 | AUC terbaik 0.8069 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   5/100 | AUC terbaik 0.8069 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   6/100 | AUC terbaik 0.8081 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   7/100 | AUC terbaik 0.8179 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   8/100 | AUC terbaik 0.8179 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter   9/100 | AUC terbaik 0.8179 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  10/100 | AUC terbaik 0.8179 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  11/100 | AUC terbaik 0.8179 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  12/100 | AUC terbaik 0.8179 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  13/100 | AUC terbaik 0.8217 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  14/100 | AUC terbaik 0.8217 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  15/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  16/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  17/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  18/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  19/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  20/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  21/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  22/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  23/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  24/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  25/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  26/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  27/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  28/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  29/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  30/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  31/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  32/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
 </div>
 </div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  33/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5ca2a109">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">subsets</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">KERNELS</span><span class="p">},</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">RESULTS</span><span class="p">,</span> <span class="s2">"aco_subsets.json"</span><span class="p">),</span> <span class="s2">"w"</span><span class="p">))</span>
+<span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">hist</span><span class="p">,</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">RESULTS</span><span class="p">,</span> <span class="s2">"aco_history.json"</span><span class="p">),</span> <span class="s2">"w"</span><span class="p">))</span>
+<span class="n">sel</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([{</span><span class="s2">"kernel"</span><span class="p">:</span> <span class="n">k</span><span class="p">,</span> <span class="s2">"n_fitur"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">subsets</span><span class="p">[</span><span class="n">k</span><span class="p">]),</span> <span class="s2">"auc_cv"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">hist</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="s2">"auc"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="mi">4</span><span class="p">),</span>
+                     <span class="s2">"iter"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">hist</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="s2">"auc"</span><span class="p">])}</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">KERNELS</span><span class="p">])</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">RESULTS</span><span class="p">,</span> <span class="s2">"aco_selection.csv"</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">);</span> <span class="n">sel</span>
+</pre></div>
 </div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  34/100 | AUC terbaik 0.8273 | |subset|=307
-</pre>
 </div>
 </div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  iter  35/100 | AUC terbaik 0.8273 | |subset|=307
-  &gt;&gt; early stop @ iter 35 (stagnan 20 iterasi)
-[S-1_frac0.3] subset 307 | cv_auc 0.8273 | 35 iter | 64.7 menit
-</pre>
 </div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
 </div>
+<div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
-<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[2]:</div>
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[3]:</div>
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
 <div>
 <style scoped="">
@@ -8469,41 +7921,40 @@ kurva -&gt; <code>figures/aco_convergence.png</code>.</p>
 <thead>
 <tr style="text-align: right;">
 <th></th>
-<th>tag</th>
-<th>scenario</th>
-<th>vt</th>
-<th>subset_frac</th>
-<th>n_features_vt</th>
-<th>subset_size</th>
-<th>best_cv_auc</th>
-<th>n_iter_run</th>
-<th>runtime_sec</th>
+<th>kernel</th>
+<th>n_fitur</th>
+<th>auc_cv</th>
+<th>iter</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <th>0</th>
-<td>S-1_frac0.15</td>
-<td>S-1</td>
-<td>0.01</td>
-<td>0.15</td>
-<td>1022</td>
-<td>153</td>
-<td>0.830473</td>
-<td>41</td>
-<td>2310.1</td>
+<td>rbf</td>
+<td>65</td>
+<td>0.7796</td>
+<td>11</td>
 </tr>
 <tr>
 <th>1</th>
-<td>S-1_frac0.3</td>
-<td>S-1</td>
-<td>0.01</td>
-<td>0.30</td>
-<td>1022</td>
-<td>307</td>
-<td>0.827311</td>
-<td>35</td>
-<td>3883.1</td>
+<td>poly</td>
+<td>24</td>
+<td>0.7241</td>
+<td>21</td>
+</tr>
+<tr>
+<th>2</th>
+<td>linear</td>
+<td>19</td>
+<td>0.7750</td>
+<td>27</td>
+</tr>
+<tr>
+<th>3</th>
+<td>sigmoid</td>
+<td>36</td>
+<td>0.5854</td>
+<td>13</td>
 </tr>
 </tbody>
 </table>
@@ -8513,45 +7964,33 @@ kurva -&gt; <code>figures/aco_convergence.png</code>.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1759f724">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=eb909234">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Kurva-konvergensi-ACO">Kurva konvergensi ACO<a class="anchor-link" href="#Kurva-konvergensi-ACO">¶</a></h2>
+<h3 id="Kurva-konvergensi-&amp;-ukuran-subset">Kurva konvergensi &amp; ukuran subset<a class="anchor-link" href="#Kurva-konvergensi-&amp;-ukuran-subset">¶</a></h3>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5b18c273">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=1f554292">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">))</span>
-<span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">hist</span> <span class="ow">in</span> <span class="n">histories</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">hist</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="n">hist</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">tag</span><span class="p">)</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Iterasi"</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"ROC-AUC CV terbaik (global)"</span><span class="p">)</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Konvergensi ACO — Fingerprinter (clean-rdkit)"</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
-<span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">FIGURES</span> <span class="o">/</span> <span class="s2">"aco_convergence.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">130</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">KERNELS</span><span class="p">:</span>
+    <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">hist</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="s2">"auc"</span><span class="p">])</span><span class="o">+</span><span class="mi">1</span><span class="p">),</span> <span class="n">hist</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="s2">"auc"</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+    <span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">hist</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="s2">"size"</span><span class="p">])</span><span class="o">+</span><span class="mi">1</span><span class="p">),</span> <span class="n">hist</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="s2">"size"</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"s"</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+<span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Konvergensi AUC (best-so-far)"</span><span class="p">);</span> <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"iterasi"</span><span class="p">);</span> <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"AUC CV"</span><span class="p">)</span>
+<span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Ukuran subset"</span><span class="p">);</span> <span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"iterasi"</span><span class="p">);</span> <span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"|S|"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">ax</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">legend</span><span class="p">();</span> <span class="n">a</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">.3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">FIGURES</span><span class="p">,</span> <span class="s2">"aco_convergence.png"</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">130</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
-</div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedImage jp-OutputArea-output" tabindex="0">
-<img alt="No description has been provided for this image" class="" src="data:image/png;base64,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RZB88uRJyZs3r5o2b948FfQiiCUi8jQGsUREPlo7e/z4cYmLi5M5c+ao4BI3pBPgNdMg9sknn7SaKoDa13379snVq1clLCxMdu/eLUlJSRIVFSV58uRRtbGowUVNLHTv3t2t75GIKCsMYomIfNCxY8dUWgF6LTCFtIIqVaqYTUPOqyWkA0ydOlUaN24shQsXVukKem0ucl3bt28vAwcOVPdFixaVDh06yLPPPiv16tXL5XdGRGQfBrFERD4oJiZGNer65ptvJF++fFnOa3n5H7m1kyZNUjmxekMw5NP+/vvvqjZXN27cOHnnnXfk77//lh9++EGaNGmiuv2qWbNmLr0rIiL7sYstIiIfgEA1OTnZ+Bx5r6iJ/eqrr8zmS09Pl3PnzmW5rrNnz6p0AdPeBZCSYDkP1oU0g2bNmsnEiRNVSgICWiIib8CaWCIiH9CoUSOZMmWKMV8VvRNMmDBBpQX8+++/0rRpU9UVFnoPQCOte++91+a6mjdvroLihx56SM2Hrrtmz55tNs+6detULewDDzyguuVCni1qdJFeQETkDVgTS0TkhTp16mRsUAWoCe3WrZssW7ZMDfkK/fr1k82bN6sutlavXq2mIRg1DWDvv//+TP25FixYUKUPVKpUSVauXKmCVCzfq1cvY08E6Krrxx9/VL0goDsuzIveCkqVKqVe52AHRORpQZppAhQRERERkQ9gTSwRERER+RwGsURERETkcxjEEhEREZHPYRBLRERERD6HQSwRERER+RwGsURERETkcxjEEhEREZHPYRBLRERERD6HQSwRERER+RwGsURERETkcxjEEhEREZHPYRBLREREROJr/h9klnsb/7Y6IAAAAABJRU5ErkJggg=="/>
 </div>
 </div>
 </div>

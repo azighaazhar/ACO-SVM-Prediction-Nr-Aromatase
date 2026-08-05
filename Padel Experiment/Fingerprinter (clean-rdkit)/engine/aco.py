@@ -1,10 +1,34 @@
-"""Seleksi fitur Ant Colony Optimization dengan evaluator SVM (metode wrapper).
+"""Seleksi fitur Ant Colony Optimization — konstruksi binary / variable-size.
 
-Mengikuti Algorithm 1 proposal: tiap semut menyusun subset fitur secara probabilistik
-(P(fitur) ~ feromon^alpha * heuristik^beta), dinilai lewat rata-rata ROC-AUC stratified
-cross-validation, lalu feromon diperbarui elitist (evaporasi global + deposit oleh semut
-terbaik iterasi). Heuristik = mutual information fitur->label. Parameter default = konfigurasi
-terbaik E5/E6 (pop 40, beta 3, subset_frac 0,3).
+Karakteristik mesin (berbeda dari ACO fixed-size pada umumnya):
+
+1. **Konstruksi variable-size (binary inclusion).** Tiap fitur diputuskan sendiri-sendiri
+   "ikut / tidak ikut" oleh tiap semut, memakai feromon DUA-TRACK: `tau_sel` (daya tarik
+   memilih) & `tau_rej` (daya tarik menolak). Ukuran subset jadi berbeda-beda antar semut
+   dan MUNCUL sendiri (bukan ditentukan `subset_frac` di depan). Ini syarat agar penalti
+   jumlah fitur di fitness beneran berpengaruh.
+
+2. **Fitness sadar-ukuran (parsimoni).**
+       fitness = w_auc * AUC + w_size * (1 - |S| / N)
+   AUC = rata-rata ROC-AUC 5-fold CV (evaluator SVM). Subset kecil dengan performa hampir
+   setara jadi menang atas subset besar. (Pakai AUC, bukan accuracy: dataset imbalance ~4,5%
+   aktif -> accuracy menyesatkan.)
+
+3. **Local pheromone update (Ant Colony System).** Begitu satu semut memutuskan satu fitur,
+   feromon track terkait langsung didekay ke `tau0`: tau = (1-xi)*tau + xi*tau0. Efeknya
+   semut berikutnya dalam iterasi yang sama melihat peta yang sedikit berubah -> kandidat
+   subset lebih variatif. Konsekuensi: konstruksi semut jadi SEKUENSIAL (bukan paralel),
+   tapi evaluasi fitness (bagian mahal: SVM+CV) tetap paralel.
+
+Catatan (pra-saring MI). Fingerprint punya 1022 bit; bila ACO dibiarkan pada seluruh bit,
+heuristik MI (eta^beta) terlalu mendominasi konstruksi sehingga koloni mengunci subset
+MI-teratas sejak iterasi-1 dan feromon tak pernah bekerja (kurva konvergensi datar).
+Karena itu disediakan `prescreen_k`: saring dulu ke K fitur ber-MI tertinggi (filter),
+baru ACO (wrapper) mencari kombinasi di dalamnya. Di pool tersaring, MI antar-fitur relatif
+seimbang -> FEROMON jadi penentu utama -> ACO benar-benar mengeksplorasi & konvergen,
+ukuran subset tetap ringkas (terbukti di smoketest: AUC naik sambil |S| turun).
+
+Evaluator kernel bisa dipilih (rbf / poly / linear / sigmoid).
 """
 from __future__ import annotations
 
@@ -15,91 +39,178 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.svm import SVC
 
 
-class AntColonyFeatureSelector:
-    """Seleksi subset fitur berbasis koloni semut, dievaluasi SVM lewat CV."""
+_MAX_ITER = 50000   # batas solver: cegah fit sigmoid (non-PSD) berputar lama
 
-    def __init__(self, n_ants=40, n_iter=100, alpha=1.0, beta=3.0, rho=0.5, q=1.0,
-                 tau0=1.0, subset_frac=0.3, n_folds=5, patience=20, seed=42,
-                 n_jobs=-1, verbose=False):
+
+def _make_evaluator(kernel):
+    """SVM evaluator sesuai kernel (parameter default, class_weight balanced)."""
+    if kernel == "linear":
+        return SVC(kernel="linear", C=1.0, class_weight="balanced", max_iter=_MAX_ITER)
+    if kernel == "poly":
+        return SVC(kernel="poly", C=1.0, gamma="scale", degree=3, class_weight="balanced", max_iter=_MAX_ITER)
+    if kernel == "sigmoid":
+        return SVC(kernel="sigmoid", C=1.0, gamma="scale", coef0=0.0, class_weight="balanced", max_iter=_MAX_ITER)
+    return SVC(kernel="rbf", C=1.0, gamma="scale", class_weight="balanced", max_iter=_MAX_ITER)
+
+
+class AntColonyFeatureSelector:
+    """ACO binary/variable-size dengan local pheromone update & fitness sadar-ukuran.
+
+    Parameters
+    ----------
+    evaluator_kernel : {"rbf","poly","linear","sigmoid"}
+        Kernel SVM yang dipakai menilai subset (fitness).
+    n_ants, n_iter : int
+        Jumlah semut per iterasi & iterasi maksimum.
+    alpha, beta : float
+        Bobot feromon vs heuristik (mutual information) saat memutuskan tiap fitur.
+    rho : float
+        Evaporasi feromon GLOBAL (akhir iterasi).
+    xi : float
+        Koefisien LOCAL update (ACS), umumnya kecil (~0,1).
+    q, tau0 : float
+        Konstanta deposit & feromon awal.
+    w_auc, w_size : float
+        Bobot fitness: performa (AUC) vs parsimoni (1 - |S|/N).
+    prescreen_k : int | None
+        Pra-saring MI top-K sebelum ACO. Membuat feromon (bukan heuristik) jadi penentu
+        utama sehingga ACO benar-benar mengeksplorasi & konvergen (tanpa ini kurva datar).
+        None = pakai semua fitur.
+    n_folds, patience, seed, n_jobs, verbose : lihat kode.
+
+    Attributes (setelah fit)
+    ------------------------
+    best_subset_ : np.ndarray   indeks fitur terpilih
+    best_score_  : float        AUC CV dari subset terbaik (buat pelaporan)
+    best_fitness_: float        nilai fitness gabungan terbaik
+    subset_size_ : int
+    history_, history_auc_, history_size_ : list  (jejak per iterasi, buat kurva)
+    """
+
+    def __init__(self, evaluator_kernel="rbf", n_ants=40, n_iter=100, alpha=1.0, beta=1.0,
+                 rho=0.5, xi=0.1, q=1.0, tau0=1.0, w_auc=0.95, w_size=0.05,
+                 prescreen_k=200, n_folds=5, patience=20, seed=42, n_jobs=-1, verbose=False):
+        self.evaluator_kernel = evaluator_kernel
         self.n_ants = n_ants
         self.n_iter = n_iter
         self.alpha = alpha
         self.beta = beta
         self.rho = rho
+        self.xi = xi
         self.q = q
         self.tau0 = tau0
-        self.subset_frac = subset_frac
+        self.w_auc = w_auc
+        self.w_size = w_size
+        self.prescreen_k = prescreen_k     # pra-saring MI top-K sblm ACO (None=pakai semua)
         self.n_folds = n_folds
         self.patience = patience
         self.seed = seed
         self.n_jobs = n_jobs
         self.verbose = verbose
 
-    def _build_subset(self, preference, size, rng):
-        """Satu semut memilih `size` fitur tanpa pengembalian, proporsional ke preference."""
-        n = preference.size
-        free = np.ones(n, dtype=bool)
-        picked = np.empty(size, dtype=int)
-        for i in range(size):
-            weight = preference * free
-            total = weight.sum()
-            probs = (weight / total) if total > 0 else (free / free.sum())
-            choice = rng.choice(n, p=probs)
-            picked[i] = choice
-            free[choice] = False
-        picked.sort()
-        return picked
+    # --- konstruksi 1 semut: keputusan per-fitur + local update (SEKUENSIAL) ---
+    def _construct(self, tau_sel, tau_rej, eta, rng):
+        n = eta.size
+        selected = np.zeros(n, dtype=bool)
+        for i in rng.permutation(n):                     # urutan acak tiap semut
+            appeal_sel = (tau_sel[i] ** self.alpha) * (eta[i] ** self.beta)
+            appeal_rej = tau_rej[i] ** self.alpha
+            p_sel = appeal_sel / (appeal_sel + appeal_rej + 1e-12)
+            if rng.random() < p_sel:
+                selected[i] = True
+                tau_sel[i] = (1 - self.xi) * tau_sel[i] + self.xi * self.tau0   # local update
+            else:
+                tau_rej[i] = (1 - self.xi) * tau_rej[i] + self.xi * self.tau0
+        cols = np.where(selected)[0]
+        if cols.size == 0:                               # safeguard: minimal 1 fitur
+            cols = np.array([int(eta.argmax())])
+        return cols
 
-    def _fitness(self, X, y, cols, cv_seed):
-        """Fitness subset = rata-rata ROC-AUC stratified k-fold CV (evaluator SVM RBF)."""
-        folds = StratifiedKFold(self.n_folds, shuffle=True, random_state=cv_seed)
-        estimator = SVC(kernel="rbf", C=1.0, gamma="scale", class_weight="balanced")
-        return float(cross_val_score(estimator, X[:, cols], y, cv=folds,
-                                     scoring="roc_auc", n_jobs=1).mean())
+    # --- fitness: rata-rata ROC-AUC stratified k-fold (bagian mahal, diparalelkan) ---
+    def _auc(self, X, y, cols, cv_seed):
+        cv = StratifiedKFold(self.n_folds, shuffle=True, random_state=cv_seed)
+        return float(cross_val_score(_make_evaluator(self.evaluator_kernel), X[:, cols], y,
+                                     cv=cv, scoring="roc_auc", n_jobs=1).mean())
 
     def fit(self, X, y):
         X = np.asarray(X)
         y = np.asarray(y)
-        n_feat = X.shape[1]
-        size = min(n_feat, max(1, round(self.subset_frac * n_feat)))
         rng = np.random.default_rng(self.seed)
 
-        pheromone = np.full(n_feat, float(self.tau0))
-        info = mutual_info_classif(X, y, discrete_features="auto", random_state=self.seed)
-        heuristic = (info / info.max() if info.max() > 0 else info) + 1e-4
+        # --- pra-saring MI top-K (filter) sebelum ACO (wrapper) ---
+        # Alasan: tanpa pra-saring, heuristik MI (eta^beta) sangat mendominasi konstruksi
+        # sehingga koloni langsung mengunci subset MI-teratas di iterasi-1 dan feromon tak
+        # pernah bekerja (kurva konvergensi datar). Dengan menyaring ke K fitur ber-MI
+        # tertinggi (yang MI-nya relatif seimbang), FEROMON jadi penentu utama -> ACO benar2
+        # mengeksplorasi kombinasi & konvergen, sementara ukuran subset tetap ringkas.
+        # fingerprint = bit biner -> discrete_features=True (cepat & tepat).
+        mi_full = mutual_info_classif(X, y, discrete_features=True, random_state=self.seed)
+        if self.prescreen_k is not None and self.prescreen_k < X.shape[1]:
+            pool = np.argsort(mi_full)[::-1][:self.prescreen_k]
+            pool.sort()
+        else:
+            pool = np.arange(X.shape[1])
+        self.pool_ = pool                       # indeks fitur (ruang asal) yang masuk ACO
+        Xp = X[:, pool]
+        N = Xp.shape[1]
+        mi = mi_full[pool]
 
-        best_cols, best_score = None, -np.inf
-        self.history_ = []
+        tau_sel = np.full(N, float(self.tau0))
+        tau_rej = np.full(N, float(self.tau0))
+        eta = (mi / mi.max() if mi.max() > 0 else mi) + 1e-4
+
+        best_cols, best_fit, best_auc = None, -np.inf, None
+        self.history_, self.history_auc_, self.history_size_ = [], [], []
         idle = 0
-        for step in range(self.n_iter):
-            preference = (pheromone ** self.alpha) * (heuristic ** self.beta)
-            colony = [self._build_subset(preference, size, rng) for _ in range(self.n_ants)]
 
-            cv_seed = int(rng.integers(1, 2 ** 31 - 1))
-            scores = np.asarray(Parallel(n_jobs=self.n_jobs)(
-                delayed(self._fitness)(X, y, cols, cv_seed) for cols in colony))
+        # CV seed DITETAPKAN sekali: fitness subset komparabel antar-iterasi -> kurva
+        # konvergensi bermakna (bukan noise fold yang beda tiap iterasi).
+        cv_seed = int(rng.integers(1, 2 ** 31 - 1))
 
-            elite = int(scores.argmax())
-            if scores[elite] > best_score:
-                best_score = float(scores[elite])
-                best_cols = colony[elite].copy()
+        for it in range(self.n_iter):
+            # 1) konstruksi semut sekuensial (local update mengubah tau secara live)
+            colony = [self._construct(tau_sel, tau_rej, eta, rng) for _ in range(self.n_ants)]
+
+            # 2) evaluasi fitness (paralel) — pada ruang tersaring Xp
+            aucs = np.asarray(Parallel(n_jobs=self.n_jobs)(
+                delayed(self._auc)(Xp, y, cols, cv_seed) for cols in colony))
+            sizes = np.array([c.size for c in colony], dtype=float)
+            fitness = self.w_auc * aucs + self.w_size * (1.0 - sizes / N)
+
+            # 3) semut terbaik iterasi
+            top = int(fitness.argmax())
+            if fitness[top] > best_fit:
+                best_fit = float(fitness[top])
+                best_cols = colony[top].copy()
+                best_auc = float(aucs[top])
                 idle = 0
             else:
                 idle += 1
 
-            pheromone *= (1.0 - self.rho)          # evaporasi global
-            pheromone[colony[elite]] += self.q      # deposit elitist
+            # 4) update feromon GLOBAL elitist (2 track): evaporasi + deposit semut terbaik
+            tau_sel *= (1 - self.rho)
+            tau_rej *= (1 - self.rho)
+            sel_mask = np.zeros(N, dtype=bool)
+            sel_mask[colony[top]] = True
+            tau_sel[sel_mask] += self.q
+            tau_rej[~sel_mask] += self.q
 
-            self.history_.append(best_score)
+            self.history_.append(best_fit)
+            self.history_auc_.append(best_auc)
+            self.history_size_.append(int(best_cols.size))
             if self.verbose:
-                print(f"  iter {step + 1:3d}/{self.n_iter} | AUC terbaik {best_score:.4f} | |subset|={size}")
+                print(f"  iter {it + 1:3d}/{self.n_iter} | fitness {best_fit:.4f} | "
+                      f"AUC {best_auc:.4f} | |S|={best_cols.size}")
+
             if self.patience and idle >= self.patience:
                 if self.verbose:
-                    print(f"  >> early stop @ iter {step + 1} (stagnan {self.patience} iterasi)")
+                    print(f"  >> early stop @ iter {it + 1} (stagnan {self.patience} iterasi)")
                 break
 
-        self.best_subset_ = best_cols
-        self.best_score_ = best_score
-        self.subset_size_ = size
+        # petakan indeks subset dari ruang tersaring (Xp) kembali ke ruang fitur asal
+        self.best_subset_ = np.sort(pool[best_cols])
+        self.best_score_ = best_auc
+        self.best_fitness_ = best_fit
+        self.subset_size_ = int(best_cols.size)
         self.n_iter_run_ = len(self.history_)
         return self

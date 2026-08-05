@@ -1,4 +1,4 @@
-"""Metrik evaluasi + ambang keputusan optimal-F1 + diagnostik overfitting."""
+"""Metrik evaluasi + ambang optimal-F1 + diagnostik overfitting."""
 from __future__ import annotations
 
 import numpy as np
@@ -12,7 +12,7 @@ from sklearn.model_selection import cross_val_predict
 
 
 def f1_optimal_threshold(scores, y_true):
-    """Ambang yang memaksimalkan F1, dihitung dari skor CV latih (anti bocor ke uji)."""
+    """Ambang yang memaksimalkan F1, dihitung dari skor CV latih (anti bocor)."""
     prec, rec, thr = precision_recall_curve(y_true, scores)
     if thr.size == 0:
         return 0.0

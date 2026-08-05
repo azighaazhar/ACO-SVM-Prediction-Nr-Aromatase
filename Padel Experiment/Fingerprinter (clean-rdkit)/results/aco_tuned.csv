@@ -1,0 +1,5 @@
+metode,kernel,n_fitur,auc_train,auc_test,gap,auc_pr,f1,f1_tuned
+ACO-tuned,rbf,65,0.9612,0.817,0.1442,0.2599,0.2493,0.2872
+ACO-tuned,poly,24,0.8726,0.8056,0.067,0.2041,0.2008,0.2468
+ACO-tuned,linear,19,0.7968,0.7545,0.0423,0.1402,0.1609,0.1914
+ACO-tuned,sigmoid,36,0.8505,0.752,0.0985,0.1325,0.1802,0.2253

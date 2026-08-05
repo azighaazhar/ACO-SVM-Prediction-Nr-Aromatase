@@ -1,0 +1,16 @@
+{
+  "prescreen_k": null,
+  "beta": 0.5,
+  "w_size": 0.05,
+  "xi": 0.1,
+  "n_ants": 40,
+  "n_iter": 50,
+  "patience": 15,
+  "alpha": 1.0,
+  "rho": 0.5,
+  "q": 1.0,
+  "tau0": 1.0,
+  "w_auc": 0.95,
+  "n_folds": 5,
+  "vt": 0.15
+}

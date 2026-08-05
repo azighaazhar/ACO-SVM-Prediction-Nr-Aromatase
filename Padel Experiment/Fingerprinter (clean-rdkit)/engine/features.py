@@ -5,11 +5,9 @@ from sklearn.feature_selection import VarianceThreshold
 
 
 def variance_filter(X_train, X_test, threshold):
-    """Buang bit fingerprint dengan varians <= threshold.
+    """Buang bit fingerprint dengan varians <= threshold. Fit HANYA di data latih.
 
-    VarianceThreshold di-fit HANYA pada data latih; mask yang sama diterapkan ke latih & uji.
     Returns (X_train_terfilter, X_test_terfilter, jumlah_bit_lolos).
     """
-    vt = VarianceThreshold(threshold).fit(X_train)
-    mask = vt.get_support()
+    mask = VarianceThreshold(threshold).fit(X_train).get_support()
     return X_train[:, mask], X_test[:, mask], int(mask.sum())

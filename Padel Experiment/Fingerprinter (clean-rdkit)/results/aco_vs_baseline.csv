@@ -1,0 +1,5 @@
+kernel,fitur_ACO,fitur_baseline,AUC_base_default,AUC_base_tuned,AUC_ACO,d_vs_tuned,gap_base_tuned,gap_ACO
+rbf,65,249,0.8284,0.819,0.817,-0.002,0.0769,0.1442
+poly,24,249,0.7547,0.8252,0.8056,-0.0196,0.1012,0.067
+linear,19,249,0.713,0.8032,0.7545,-0.0487,0.1084,0.0423
+sigmoid,36,249,0.5961,0.8096,0.752,-0.0576,0.0607,0.0985
