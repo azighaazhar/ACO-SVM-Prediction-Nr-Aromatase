@@ -7796,7 +7796,7 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=2d6c0c75">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1da75e76">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7806,7 +7806,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=37ddefaf">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=fe2c9841">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7831,15 +7831,15 @@ a.anchor-link {
 <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="n">SPLIT</span><span class="p">,</span> <span class="n">RESULTS</span><span class="p">,</span> <span class="n">FIGURES</span><span class="p">,</span> <span class="n">MODELS</span><span class="p">):</span> <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">VT</span> <span class="o">=</span> <span class="mf">0.15</span><span class="p">;</span> <span class="n">SEED</span> <span class="o">=</span> <span class="mi">42</span><span class="p">;</span> <span class="n">N_TRIALS</span> <span class="o">=</span> <span class="mi">50</span>
 <span class="n">KERNELS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"rbf"</span><span class="p">,</span> <span class="s2">"poly"</span><span class="p">,</span> <span class="s2">"linear"</span><span class="p">,</span> <span class="s2">"sigmoid"</span><span class="p">]</span>
-<span class="n">ACO_CFG</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_ants</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">xi</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">tau0</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
-               <span class="n">w_auc</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">w_size</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">prescreen_k</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">patience</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">ACO_CFG</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">n_ants</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">xi</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">tau0</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+               <span class="n">w_auc</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">w_size</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">prescreen_k</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">patience</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">FEAT</span><span class="p">,</span> <span class="s2">"X.npy"</span><span class="p">));</span> <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">FEAT</span><span class="p">,</span> <span class="s2">"y.npy"</span><span class="p">))</span>
 </pre></div>
 </div>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2f5edf3e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ba41a14e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7865,20 +7865,20 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>config ACO: {'n_ants': 25, 'n_iter': 30, 'alpha': 1.0, 'beta': 0.5, 'rho': 0.5, 'xi': 0.1, 'q': 1.0, 'tau0': 1.0, 'w_auc': 0.95, 'w_size': 0.05, 'prescreen_k': None, 'n_folds': 5, 'patience': 10, 'n_jobs': -1}
+<pre>config ACO: {'n_ants': 40, 'n_iter': 50, 'alpha': 1.0, 'beta': 0.5, 'rho': 0.5, 'xi': 0.1, 'q': 1.0, 'tau0': 1.0, 'w_auc': 0.95, 'w_size': 0.05, 'prescreen_k': None, 'n_folds': 5, 'patience': 15, 'n_jobs': -1}
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>selesai 746 detik
+<pre>selesai 1515 detik
 </pre>
 </div>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5ca2a109">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c1000a54">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7931,30 +7931,30 @@ a.anchor-link {
 <tr>
 <th>0</th>
 <td>rbf</td>
-<td>65</td>
-<td>0.7796</td>
-<td>11</td>
+<td>35</td>
+<td>0.7930</td>
+<td>20</td>
 </tr>
 <tr>
 <th>1</th>
 <td>poly</td>
-<td>24</td>
-<td>0.7241</td>
-<td>21</td>
+<td>26</td>
+<td>0.7097</td>
+<td>46</td>
 </tr>
 <tr>
 <th>2</th>
 <td>linear</td>
+<td>45</td>
+<td>0.7917</td>
 <td>19</td>
-<td>0.7750</td>
-<td>27</td>
 </tr>
 <tr>
 <th>3</th>
 <td>sigmoid</td>
-<td>36</td>
-<td>0.5854</td>
-<td>13</td>
+<td>41</td>
+<td>0.6130</td>
+<td>17</td>
 </tr>
 </tbody>
 </table>
@@ -7964,7 +7964,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=eb909234">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a7985db6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7974,7 +7974,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=1f554292">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=b03e4597">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

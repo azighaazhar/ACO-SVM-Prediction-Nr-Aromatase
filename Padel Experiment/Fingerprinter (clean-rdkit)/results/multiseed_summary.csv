@@ -1,8 +1,8 @@
 metode,kernel,auc_test_mean,auc_test_std,auc_pr_mean,auc_pr_std,gap_mean,n_fitur_mean
-ACO-tuned,linear,0.7617,0.0151,0.1414,0.0127,0.0557,32.0
-ACO-tuned,poly,0.7604,0.0527,0.1662,0.0461,0.0958,28.8
-ACO-tuned,rbf,0.7995,0.029,0.2175,0.0584,0.1583,41.0
-ACO-tuned,sigmoid,0.7469,0.0167,0.1391,0.0287,0.1178,39.0
+ACO-tuned,linear,0.7798,0.0302,0.1534,0.0459,0.0473,41.6
+ACO-tuned,poly,0.7664,0.0389,0.17,0.0278,0.1379,39.4
+ACO-tuned,rbf,0.7939,0.0152,0.2173,0.0309,0.1831,45.0
+ACO-tuned,sigmoid,0.768,0.0229,0.1398,0.0104,0.0849,45.8
 baseline-default,linear,0.7192,0.0183,0.1509,0.0381,0.2153,245.4
 baseline-default,poly,0.7323,0.0135,0.2579,0.0342,0.2648,245.4
 baseline-default,rbf,0.8192,0.0177,0.2783,0.0319,0.1779,245.4

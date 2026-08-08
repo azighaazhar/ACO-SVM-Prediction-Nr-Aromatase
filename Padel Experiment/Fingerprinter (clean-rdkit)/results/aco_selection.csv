@@ -1,5 +1,5 @@
 kernel,n_fitur,auc_cv,iter
-rbf,65,0.7796,11
-poly,24,0.7241,21
-linear,19,0.775,27
-sigmoid,36,0.5854,13
+rbf,35,0.793,20
+poly,26,0.7097,46
+linear,45,0.7917,19
+sigmoid,41,0.613,17

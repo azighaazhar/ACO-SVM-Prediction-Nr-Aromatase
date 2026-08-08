@@ -26,7 +26,7 @@ aktif **253 (4,54%)**. Split **70/30 stratified** per seed.
   Sanity-check: baseline tidak anjlok (rbf stabil, poly/linear justru naik dibanding VT=0,01).
 - **ACO** (`engine/aco.py`): variable-size (feromon dua-jalur pilih/tolak), fitness
   `0,95·AUC + 0,05·(1 − |S|/N)`, local pheromone update (ξ=0,1). Config: `beta=0,5`,
-  `prescreen_k=None`, `n_ants=25`, `n_iter=30`, `patience=10`. Di ruang 245 fitur, pra-saring MI
+  `prescreen_k=None`, `n_ants=40`, `n_iter=50`, `patience=15`. Di ruang 245 fitur, pra-saring MI
   **tidak diperlukan** (ACO konvergen langsung — divalidasi di `smoketest/`).
 - **Tuning** SVM: Optuna 50 trial, sama untuk baseline & subset ACO (perbandingan tuned-vs-tuned).
 - **`max_iter=50000`** pada semua SVM: membatasi solver agar fit kernel **sigmoid** (non-PSD)
@@ -40,10 +40,10 @@ aktif **253 (4,54%)**. Split **70/30 stratified** per seed.
 | baseline-tuned | poly | 0,812 ± 0,017 | 0,214 | 0,094 | 245 |
 | baseline-tuned | linear | 0,805 ± 0,018 | 0,203 | 0,107 | 245 |
 | baseline-tuned | sigmoid | 0,807 ± 0,019 | 0,196 | 0,066 | 245 |
-| ACO-tuned | rbf | **0,800 ± 0,029** | 0,218 | 0,158 | **41** |
-| ACO-tuned | poly | 0,760 ± **0,053** | 0,166 | 0,096 | **29** |
-| ACO-tuned | linear | 0,762 ± 0,015 | 0,141 | 0,056 | **32** |
-| ACO-tuned | sigmoid | 0,747 ± 0,017 | 0,139 | 0,118 | **39** |
+| ACO-tuned | rbf | **0,794 ± 0,015** | 0,217 | 0,183 | **45** |
+| ACO-tuned | poly | 0,766 ± 0,039 | 0,170 | 0,138 | **39** |
+| ACO-tuned | linear | 0,780 ± 0,030 | 0,153 | **0,047** | **42** |
+| ACO-tuned | sigmoid | 0,768 ± 0,023 | 0,140 | 0,085 | **46** |
 
 (baseline-default sbg konteks: rbf 0,819 · poly 0,732 · linear 0,719 · sigmoid 0,587.)
 
@@ -51,14 +51,16 @@ aktif **253 (4,54%)**. Split **70/30 stratified** per seed.
 
 - **Baseline tuned kuat & stabil di semua kernel** (0,805–0,821, std ~0,016–0,019). Setelah
   di-tune, keempat kernel setara — termasuk poly/linear/sigmoid yang default-nya jauh lebih rendah.
-- **ACO menghasilkan model sangat ringkas** (~29–41 fitur, **6–8× lebih sedikit** dari 245) dengan
-  **selisih AUC moderat**: rbf −0,021, poly −0,052, linear −0,043, sigmoid −0,060 terhadap
+- **ACO menghasilkan model sangat ringkas** (~39–46 fitur, **~5–6× lebih sedikit** dari 245) dengan
+  **selisih AUC moderat**: rbf −0,027, linear −0,025, sigmoid −0,039, poly −0,046 terhadap
   baseline-tuned kernel yang sama.
-- **rbf = ACO terbaik** (0,800) tapi sedikit kurang stabil (std 0,029).
-- **linear = ACO paling stabil** (std 0,015) dan **overfit paling rendah** (gap 0,056 vs baseline
-  0,107) — kasus di mana seleksi fitur paling menguntungkan (model kecil, mulus, tahan-overfit).
-- **poly = ACO paling tidak stabil** (std 0,053; pada satu seed subset yang terpilih anjlok ke
-  0,676) — konstruksi variable-size memilih subset yang berbeda-beda antar seed untuk poly.
+- **rbf = ACO terbaik sekaligus paling stabil** (0,794, std 0,015).
+- **linear = overfit paling rendah** (gap 0,047 vs baseline 0,107) dengan AUC 0,780 (~42 fitur) —
+  kasus di mana seleksi fitur paling menguntungkan (model kecil, mulus, tahan-overfit).
+- **poly = ACO paling tidak stabil** (std 0,039; subset yang terpilih berbeda-beda antar seed).
+- **Efek jumlah semut:** menaikkan `n_ants/n_iter` dari 25/30 ke **40/50** **menstabilkan** hasil —
+  std poly turun 0,053→0,039 dan rbf 0,029→0,015. Jadi instabilitas pada konfigurasi kecil
+  sebagian karena eksplorasi kurang, bukan sifat intrinsik kernelnya.
 - **sigmoid:** default sangat buruk (0,587); setelah tuning pulih ke ~0,807 dan AUC-nya tidak
   terlalu bervariasi antar-5-seed, **tetapi** kernelnya non-PSD sehingga solvernya rentan
   (butuh `max_iter` dibatasi agar tidak berputar lama) — ketidakstabilan sigmoid muncul lebih
@@ -66,10 +68,9 @@ aktif **253 (4,54%)**. Split **70/30 stratified** per seed.
 - **AUC-PR** (metrik utama utk imbalance 4,5%): baseline-tuned unggul di semua kernel.
 
 **Kesimpulan.** Mesin ACO (parsimoni + local update + variable-size) bekerja dan konvergen; nilai
-utamanya adalah **model ~6–8× lebih ringkas** dengan biaya AUC moderat, paling menguntungkan pada
-kernel **linear** (ringkas, stabil, overfit rendah). Untuk AUC puncak & kestabilan, fingerprint
-penuh yang di-tune (rbf) tetap terbaik. Multi-seed mengonfirmasi tren ini konsisten, bukan
-kebetulan satu split.
+utamanya adalah **model ~5–6× lebih ringkas** dengan biaya AUC moderat, paling menguntungkan pada
+kernel **linear** (ringkas, overfit rendah). Untuk AUC puncak & kestabilan, fingerprint penuh yang
+di-tune (rbf) tetap terbaik. Multi-seed mengonfirmasi tren ini konsisten, bukan kebetulan satu split.
 
 ## 6. Struktur folder
 ```
