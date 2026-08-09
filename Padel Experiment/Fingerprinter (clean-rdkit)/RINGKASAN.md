@@ -58,9 +58,11 @@ aktif **253 (4,54%)**. Split **70/30 stratified** per seed.
 - **linear = overfit paling rendah** (gap 0,047 vs baseline 0,107) dengan AUC 0,780 (~42 fitur) —
   kasus di mana seleksi fitur paling menguntungkan (model kecil, mulus, tahan-overfit).
 - **poly = ACO paling tidak stabil** (std 0,039; subset yang terpilih berbeda-beda antar seed).
-- **Efek jumlah semut:** menaikkan `n_ants/n_iter` dari 25/30 ke **40/50** **menstabilkan** hasil —
-  std poly turun 0,053→0,039 dan rbf 0,029→0,015. Jadi instabilitas pada konfigurasi kecil
-  sebagian karena eksplorasi kurang, bukan sifat intrinsik kernelnya.
+- **Efek jumlah semut:** menaikkan `n_ants/n_iter` dari 25/30 ke **40/50** memberi efek **CAMPURAN**,
+  bukan seragam — **poly** (std 0,053→0,039, outlier ekstrem di AUC 0,676 hilang) dan **rbf**
+  (0,029→0,015) jadi lebih stabil, tapi **linear** (0,015→0,030) dan **sigmoid** (0,017→0,023)
+  justru sedikit lebih bervariasi. Jadi budget pencarian lebih besar menolong kernel yang
+  sebelumnya kurang eksplorasi (poly), tapi bukan solusi umum yang menstabilkan semua kernel.
 - **sigmoid:** default sangat buruk (0,587); setelah tuning pulih ke ~0,807 dan AUC-nya tidak
   terlalu bervariasi antar-5-seed, **tetapi** kernelnya non-PSD sehingga solvernya rentan
   (butuh `max_iter` dibatasi agar tidak berputar lama) — ketidakstabilan sigmoid muncul lebih
