@@ -12,7 +12,6 @@ from sklearn.model_selection import cross_val_predict
 
 
 def f1_optimal_threshold(scores, y_true):
-    """Ambang yang memaksimalkan F1, dihitung dari skor CV latih (anti bocor)."""
     prec, rec, thr = precision_recall_curve(y_true, scores)
     if thr.size == 0:
         return 0.0
@@ -21,10 +20,6 @@ def f1_optimal_threshold(scores, y_true):
 
 
 def score_model(model, X_test, y_test, X_train, y_train, cv):
-    """Evaluasi model di data uji + diagnostik overfit.
-
-    Returns dict: auc_train, auc_test, gap_train_test, auc_pr, f1, f1_tuned, threshold.
-    """
     s_test = model.decision_function(X_test)
     s_train = model.decision_function(X_train)
     s_cv = cross_val_predict(model, X_train, y_train, cv=cv, method="decision_function")
