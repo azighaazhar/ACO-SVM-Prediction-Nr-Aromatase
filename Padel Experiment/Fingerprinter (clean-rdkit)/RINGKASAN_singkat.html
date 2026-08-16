@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ringkasan Hasil - ACO-SVM PaDEL (clean-rdkit)</title>
+<style>
+  body { font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #000; margin: 30px; font-size: 12px; line-height: 1.45; }
+  h1 { font-size: 16px; margin-bottom: 2px; font-weight: bold; }
+  h2 { font-size: 13px; margin-top: 20px; margin-bottom: 6px; font-weight: bold; }
+  .subtitle { margin-top: 0; margin-bottom: 16px; font-size: 11px; }
+  ul.brief { margin: 4px 0 4px 0; padding-left: 18px; }
+  ul.brief li { margin-bottom: 3px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 14px 0; }
+  table.small { font-size: 9.5px; }
+  th, td { border: 1px solid #000; padding: 3px 6px; text-align: right; }
+  th { background: #f2f2f2; font-weight: bold; }
+  td:nth-child(2), td:nth-child(3), th:nth-child(2), th:nth-child(3) { text-align: left; }
+  .note { font-size: 11px; margin-top: 2px; margin-bottom: 10px; }
+  tr.best td { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Ringkasan Hasil - ACO-SVM Prediksi Toksisitas NR-Aromatase</h1>
+<p class="subtitle">Eksperimen PaDEL Fingerprint (RDKit-standardized), multi-seed 10 seed</p>
+
+<h2>Preprocessing</h2>
+<ul class="brief">
+  <li>Standardisasi RDKit (strip garam, netralisasi, tautomer)</li>
+  <li>Dedup molekul via canonical SMILES</li>
+  <li>Fingerprint PaDEL 1024-bit (depth 8)</li>
+  <li>Data 5.570 molekul, 253 aktif (4,54 persen)</li>
+  <li>Split 70/30 stratified per seed</li>
+  <li>Reduksi fitur pakai Variance Threshold 0,15, hasil sekitar 245 fitur</li>
+</ul>
+
+<h2>Metode ACO (seleksi fitur)</h2>
+<ul class="brief">
+  <li>Ant Colony Optimization dengan ukuran subset variabel</li>
+  <li>Fitness mempertimbangkan akurasi dan jumlah fitur, rumus:</li>
+</ul>
+<p>fitness = 0,95 &middot; AUC + 0,05 &middot; (1 &minus; |S| / N)</p>
+<ul class="brief">
+  <li>40 semut, 50 iterasi, patience 15</li>
+  <li>4 kernel SVM diuji, yaitu rbf, poly, linear, sigmoid</li>
+  <li>Tuning hyperparameter pakai Optuna, 60 trial</li>
+</ul>
+
+<h2>Hasil Multi-seed, Ringkasan (rata-rata dan std, 10 seed)</h2>
+<table>
+<thead><tr><th>metode</th><th>kernel</th><th>auc_test_mean</th><th>auc_test_std</th><th>auc_pr_mean</th><th>auc_pr_std</th><th>gap_mean</th><th>n_fitur_mean</th></tr></thead>
+<tbody>
+<tr><td>ACO-tuned</td><td>linear</td><td>0.7721</td><td>0.0247</td><td>0.1404</td><td>0.0348</td><td>0.0539</td><td>40</td></tr>
+<tr><td>ACO-tuned</td><td>poly</td><td>0.7584</td><td>0.0317</td><td>0.1645</td><td>0.0309</td><td>0.1329</td><td>39</td></tr>
+<tr class="best"><td>ACO-tuned</td><td>rbf</td><td>0.7833</td><td>0.0256</td><td>0.2088</td><td>0.0505</td><td>0.1886</td><td>43</td></tr>
+<tr><td>ACO-tuned</td><td>sigmoid</td><td>0.7583</td><td>0.0246</td><td>0.1385</td><td>0.0166</td><td>0.094</td><td>48</td></tr>
+<tr><td>baseline-default</td><td>linear</td><td>0.7194</td><td>0.0205</td><td>0.1561</td><td>0.0284</td><td>0.2166</td><td>245</td></tr>
+<tr><td>baseline-default</td><td>poly</td><td>0.7183</td><td>0.0255</td><td>0.2383</td><td>0.0329</td><td>0.2784</td><td>245</td></tr>
+<tr class="best"><td>baseline-default</td><td>rbf</td><td>0.8114</td><td>0.0161</td><td>0.2548</td><td>0.0402</td><td>0.1855</td><td>245</td></tr>
+<tr><td>baseline-default</td><td>sigmoid</td><td>0.5791</td><td>0.0165</td><td>0.0616</td><td>0.0053</td><td>0.0095</td><td>245</td></tr>
+<tr><td>baseline-tuned</td><td>linear</td><td>0.8016</td><td>0.0146</td><td>0.2016</td><td>0.0132</td><td>0.1114</td><td>245</td></tr>
+<tr><td>baseline-tuned</td><td>poly</td><td>0.8087</td><td>0.0133</td><td>0.2192</td><td>0.0259</td><td>0.1012</td><td>245</td></tr>
+<tr class="best"><td>baseline-tuned</td><td>rbf</td><td>0.817</td><td>0.0161</td><td>0.253</td><td>0.0408</td><td>0.1545</td><td>245</td></tr>
+<tr><td>baseline-tuned</td><td>sigmoid</td><td>0.805</td><td>0.0147</td><td>0.2033</td><td>0.0201</td><td>0.0778</td><td>245</td></tr>
+</tbody></table>
+
+</body>
+</html>
