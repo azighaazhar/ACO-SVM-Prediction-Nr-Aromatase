@@ -2,6 +2,8 @@
 numpy>=1.26
 pandas>=2.2
 scikit-learn>=1.5
+optuna>=4.0
+joblib>=1.5
 
 # Cheminformatics (SMILES -> Morgan Fingerprint)
 rdkit>=2024.3
