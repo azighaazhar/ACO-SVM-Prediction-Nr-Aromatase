@@ -32,15 +32,15 @@ Data yang dipakai berjumlah 5.569 molekul dengan 253 aktif atau sekitar 4,54 per
 
 <h2>Tabel perbandingan (4 kernel × 2 VT)</h2>
 <table>
-<tr><th>VT</th><th>kernel</th><th>CV-AUC</th><th>test-AUC</th><th>AUC-PR</th><th>accuracy</th><th>recall</th><th>F1</th><th>Confusion<br>TN/FP/FN/TP</th></tr>
-<tr class='best'><td rowspan='4' class='vtcell'>0,022<br><span class='nfit'>274 fitur</span></td><td>rbf</td><td>0,782</td><td>0,795</td><td>0,273</td><td>0,948</td><td>0,342</td><td>0,374</td><td class='conf'>1558/37/50/26</td></tr>
-<tr class='best'><td>poly</td><td>0,725</td><td>0,748</td><td>0,294</td><td>0,952</td><td>0,329</td><td>0,382</td><td class='conf'>1565/30/51/25</td></tr>
-<tr class='best'><td>linear</td><td>0,734</td><td>0,697</td><td>0,126</td><td>0,829</td><td>0,487</td><td>0,206</td><td class='conf'>1348/247/39/37</td></tr>
-<tr class='best'><td>sigmoid</td><td>0,723</td><td>0,761</td><td>0,144</td><td>0,671</td><td>0,684</td><td>0,159</td><td class='conf'>1069/526/24/52</td></tr>
-<tr><td rowspan='4' class='vtcell'>0,026<br><span class='nfit'>213 fitur</span></td><td>rbf</td><td>0,776</td><td>0,798</td><td>0,254</td><td>0,948</td><td>0,368</td><td>0,392</td><td class='conf'>1556/39/48/28</td></tr>
-<tr><td>poly</td><td>0,717</td><td>0,749</td><td>0,291</td><td>0,950</td><td>0,342</td><td>0,385</td><td class='conf'>1562/33/50/26</td></tr>
-<tr><td>linear</td><td>0,729</td><td>0,727</td><td>0,139</td><td>0,802</td><td>0,579</td><td>0,210</td><td class='conf'>1297/298/32/44</td></tr>
-<tr><td>sigmoid</td><td>0,715</td><td>0,710</td><td>0,115</td><td>0,641</td><td>0,684</td><td>0,148</td><td class='conf'>1019/576/24/52</td></tr>
+<tr><th>VT</th><th>kernel</th><th>CV-AUC</th><th>train-AUC</th><th>test-AUC</th><th>AUC-PR</th><th>accuracy</th><th>recall</th><th>F1</th><th>Confusion<br>TN/FP/FN/TP</th></tr>
+<tr class='best'><td rowspan='4' class='vtcell'>0,022<br><span class='nfit'>274 fitur</span></td><td>rbf</td><td>0,782</td><td>0,9995</td><td>0,795</td><td>0,273</td><td>0,948</td><td>0,342</td><td>0,374</td><td class='conf'>1558/37/50/26</td></tr>
+<tr class='best'><td>poly</td><td>0,724</td><td>0,9995</td><td>0,748</td><td>0,294</td><td>0,952</td><td>0,329</td><td>0,382</td><td class='conf'>1565/30/51/25</td></tr>
+<tr class='best'><td>linear</td><td>0,734</td><td>0,9514</td><td>0,697</td><td>0,126</td><td>0,829</td><td>0,487</td><td>0,206</td><td class='conf'>1348/247/39/37</td></tr>
+<tr class='best'><td>sigmoid</td><td>0,723</td><td>0,7097</td><td>0,761</td><td>0,144</td><td>0,671</td><td>0,684</td><td>0,159</td><td class='conf'>1069/526/24/52</td></tr>
+<tr><td rowspan='4' class='vtcell'>0,026<br><span class='nfit'>213 fitur</span></td><td>rbf</td><td>0,776</td><td>0,9994</td><td>0,798</td><td>0,254</td><td>0,948</td><td>0,368</td><td>0,392</td><td class='conf'>1556/39/48/28</td></tr>
+<tr><td>poly</td><td>0,717</td><td>0,9992</td><td>0,749</td><td>0,291</td><td>0,950</td><td>0,342</td><td>0,385</td><td class='conf'>1562/33/50/26</td></tr>
+<tr><td>linear</td><td>0,729</td><td>0,9283</td><td>0,727</td><td>0,139</td><td>0,802</td><td>0,579</td><td>0,210</td><td class='conf'>1297/298/32/44</td></tr>
+<tr><td>sigmoid</td><td>0,715</td><td>0,6763</td><td>0,710</td><td>0,115</td><td>0,641</td><td>0,684</td><td>0,148</td><td class='conf'>1019/576/24/52</td></tr>
 </table>
 <div class="legend">Baris berlatar hijau = VT = 0,022 (kandidat terpilih). CV-AUC = metrik keputusan; test-AUC hanya referensi.</div>
 
