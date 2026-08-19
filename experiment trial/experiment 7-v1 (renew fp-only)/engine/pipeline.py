@@ -28,8 +28,10 @@ def default_svc(kernel):
 
 def _row(metode, kernel, n_fitur, d):
     return {"metode": metode, "kernel": kernel, "n_fitur": int(n_fitur),
+            "auc_cv": round(d["auc_cv"], 4),
             "auc_train": round(d["auc_train"], 4), "auc_test": round(d["auc_test"], 4),
-            "gap": round(d["gap_train_test"], 4), "auc_pr": round(d["auc_pr"], 4),
+            "gap_cv": round(d["gap_train_cv"], 4), "gap": round(d["gap_train_test"], 4),
+            "auc_pr": round(d["auc_pr"], 4),
             "accuracy": round(d["accuracy"], 4), "precision": round(d["precision"], 4),
             "recall": round(d["recall"], 4),
             "f1": round(d["f1"], 4), "f1_tuned": round(d["f1_tuned"], 4),
@@ -62,6 +64,18 @@ def aco_select(Xtr_vt, ytr, kernels, aco_cfg):
     return subsets, hist
 
 
+def aco_default_eval(Xtr_vt, Xte_vt, ytr, yte, subsets, cv, kernels):
+    """Subset hasil ACO dievaluasi dgn SVM DEFAULT (tanpa tuning) -- titik antara
+    baseline-default (semua fitur) & ACO-tuned (subset + tuned): isolasi efek seleksi fitur."""
+    rows, models = [], {}
+    for k in kernels:
+        cols = np.asarray(subsets[k])
+        m = default_svc(k).fit(Xtr_vt[:, cols], ytr)
+        rows.append(_row("ACO-default", k, cols.size, score_model(m, Xte_vt[:, cols], yte, Xtr_vt[:, cols], ytr, cv)))
+        models[k] = m
+    return rows, models
+
+
 def aco_tune_eval(Xtr_vt, Xte_vt, ytr, yte, subsets, cv, kernels, n_trials, seed):
     rows, models = [], {}
     for k in kernels:
@@ -80,9 +94,10 @@ def run_seed(X, y, seed, vt_thresh, kernels, aco_cfg, n_trials=60):
 
     b_rows, _ = baseline(Xtr_vt, Xte_vt, ytr, yte, cv, kernels)
     subsets, hist = aco_select(Xtr_vt, ytr, kernels, dict(aco_cfg, seed=seed))
+    ad_rows, _ = aco_default_eval(Xtr_vt, Xte_vt, ytr, yte, subsets, cv, kernels)
     a_rows, _ = aco_tune_eval(Xtr_vt, Xte_vt, ytr, yte, subsets, cv, kernels, n_trials, seed)
 
-    rows = b_rows + a_rows
+    rows = b_rows + ad_rows + a_rows
     for r in rows:
         r["seed"] = seed
     return rows, subsets, hist

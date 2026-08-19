@@ -39,10 +39,12 @@ fitur hasil VT harus jatuh di **~200-300 fitur**.
 1. Coba 2 kandidat nilai VT (dipilih saat eksekusi, cek dulu berapa fitur yang lolos tiap
    kandidat sebelum commit).
 2. Untuk tiap kandidat: fit **baseline-default** (SVM parameter default, TANPA tuning) di
-   4 kernel (rbf, poly, linear, sigmoid), **1 seed (42) saja**, catat AUC + accuracy + precision
-   + recall + F1 + confusion matrix (TN/FP/FN/TP).
-3. Bandingkan: pilih VT yang (a) fiturnya masuk rentang 200-300, dan (b) AUC/performa baseline
-   tidak anjlok dibanding kandidat lain.
+   4 kernel (rbf, poly, linear, sigmoid), **1 seed (42) saja**, catat **auc_cv** (cross_val_score,
+   metrik keputusan) + auc_train + auc_test + auc_pr + accuracy + precision + recall + F1 +
+   confusion matrix (TN/FP/FN/TP).
+3. Bandingkan berdasarkan **CV-AUC** (bukan auc_test — aturan Pak Isman: keputusan pra-final wajib
+   cross-validation, jangan ngintip test): pilih VT yang fiturnya masuk rentang 200-300 dan unggul
+   CV-AUC di lebih banyak kernel.
 4. Simpan hasil perbandingan ke `results/vt_calibration.csv` + `figures/vt_calibration.png`.
    **Notebook ini JANGAN dihapus setelah VT dipilih** — ini bukti/dokumentasi ke pembimbing,
    pelajaran dari `clean-rdkit` yang sempat gak bisa menunjukkan bukti kalibrasi VT-nya karena
@@ -52,20 +54,32 @@ fitur hasil VT harus jatuh di **~200-300 fitur**.
    jalur VT yang jalan sampai akhir. 2 VT itu cuma hidup di tahap kalibrasi (murah, cepat,
    baseline-only, 1 seed); begitu menang satu, ACO dan multiseed cuma jalan sekali.
 
-**SUDAH DIKERJAKAN — hasil kalibrasi:** kandidat yang diuji VT=0,022 (274 fitur) vs VT=0,026
-(213 fitur). **Pemenang: VT=0,026** — unggul AUC di 3/4 kernel (rbf, poly, linear), fitur lebih
-ringkas. Sigmoid sendirian lebih baik di VT=0,022, tapi tetap ikut VT=0,026 (satu skema untuk
-semua kernel, lihat alasan lengkap + angka di kesimpulan `03_vt_calibration.ipynb`). VT=0,026
-sudah di-hardcode di `04_baseline.ipynb`.
+**HASIL KALIBRASI (berdasarkan CV-AUC):** kandidat yang diuji VT=0,022 (274 fitur) vs VT=0,026
+(213 fitur). **Pemenang: VT=0,022** — unggul **CV-AUC di SEMUA 4 kernel** (rbf 0,782 vs 0,776,
+poly 0,725 vs 0,717, linear 0,734 vs 0,729, sigmoid 0,723 vs 0,715). VT=0,022 di-hardcode di
+`04_baseline.ipynb` / `05` / `08`.
 
-## Baseline
+> **Catatan koreksi penting:** versi awal memilih VT=0,026 berdasarkan **auc_test** (3/4 kernel).
+> Itu **bocor** (keputusan pra-final ngintip test set, langgar aturan Pak Isman). Setelah dipilih
+> ulang pakai **CV-AUC** (yang benar), pemenangnya **berubah jadi VT=0,022** — bukti bahwa memakai
+> test-AUC untuk keputusan memang bisa memberi jawaban berbeda/menyesatkan.
 
-- **Hanya `baseline-default`** (parameter default, TANPA tuning). **`baseline-tuned` DIHAPUS**
-  dari eksperimen ini (arahan Pak Isman) — narasi yang diinginkan: baseline-default (titik
-  paling bawah) → ACO-tuned (hasil akhir), progresif, bukan perbandingan terkontrol
-  tuned-vs-tuned.
-- Baseline-default WAJIB melaporkan: AUC, AUC-PR, accuracy, precision, recall, F1, confusion
-  matrix (TN/FP/FN/TP) — bukan cuma AUC/AUC-PR/F1 seperti di `clean-rdkit`.
+## Baseline & progresi 3 metode
+
+- **`baseline-tuned` DIHAPUS** (arahan Pak Isman). Narasi = **progresif 3 metode**:
+  1. **`baseline-default`** — semua fitur (274), SVM default. Titik terbawah.
+  2. **`ACO-default`** — subset hasil ACO, SVM **default** (belum di-tuning). Mengisolasi efek
+     *seleksi fitur* saja. Dihitung di `05_feature_selection_aco.ipynb` (`aco_default_eval`).
+  3. **`ACO-tuned`** — subset ACO, SVM di-tuning (Optuna). Hasil akhir.
+- **Aturan evaluasi (Pak Isman): semua model wajib punya CV-AUC** (`cross_val_score`, di data
+  latih) sebagai metrik keputusan pra-final. `auc_test` HANYA evaluasi final held-out. `score_model`
+  menghitung `auc_cv` untuk SEMUA model (baseline-default, ACO-default, ACO-tuned). Untuk ACO-tuned,
+  `auc_cv` == `study.best_value` tuning (identik, terverifikasi).
+- **Setiap tabel output WAJIB kolom LENGKAP, tidak ada yang dibuang:** auc_cv, auc_train, auc_test,
+  gap_cv, gap, auc_pr, accuracy, precision, recall, f1, f1_tuned, TN/FP/FN/TP. CSV harus lengkap
+  (termasuk TN/FP/FN/TP); di notebook disajikan juga sebagai **tabel confusion matrix**.
+- **Confusion matrix (tabel + figure) untuk KETIGA metode:** baseline-default (nb04), ACO-default
+  (nb05), ACO-tuned (nb06), + figure gabungan 3 metode (nb07).
 
 ## Config ACO — TETAP, tidak dibuat skenario
 
@@ -92,20 +106,19 @@ Copy `engine/aco.py`, `engine/features.py`, `engine/pipeline.py`, `engine/tuning
 parsimoni, local pheromone update ACS-style, dual-track tau_sel/tau_rej, `max_iter=50000` di
 semua SVC untuk cegah hang kernel sigmoid).
 
-**`engine/evaluation.py` DITAMBAHIN** (belum ada di `clean-rdkit` juga — nambahnya sekali buat
-dua eksperimen sekaligus, tapi implementasi & filenya independen per folder): tambahkan
-`accuracy_score`, `precision_score`, `recall_score`, `confusion_matrix` (TN/FP/FN/TP) ke fungsi
-`score_model()`, selain metrik yang sudah ada (auc_train, auc_test, gap, auc_pr, f1, f1_tuned).
+**`engine/evaluation.py`** — `score_model()` melaporkan: **`auc_cv`** (cross_val_score per-fold-avg,
+metrik keputusan pra-final), `auc_train`, `auc_test`, **`gap_train_cv`**, `gap_train_test`, `auc_pr`,
+`accuracy`, `precision`, `recall`, `f1`, `f1_tuned`, dan `confusion_matrix` (TN/FP/FN/TP).
 
-`pipeline.py` disesuaikan: hapus langkah `baseline-tuned` dari fungsi `baseline()` (cuma
-default-nya saja yang dihitung & disimpan).
+**`pipeline.py`:** (a) `baseline()` cuma `baseline-default`; (b) `_row()` bawa SEMUA kolom termasuk
+`auc_cv`/`gap_cv`; (c) fungsi baru **`aco_default_eval()`** (subset ACO + SVM default); (d)
+`run_seed()` mengembalikan **3 metode**: baseline-default → ACO-default → ACO-tuned.
 
 ## Split & evaluasi
 
 - Split **70/30 stratified**, sama seperti `clean-rdkit` (`train_test_split`, per seed).
-- Semua tuning (Optuna) dan pemilihan threshold F1 **wajib pakai `cross_val_score` /
-  `cross_val_predict`** (5-fold StratifiedKFold) — ini sudah otomatis dari `engine/tuning.py`
-  dan `engine/evaluation.py` yang di-reuse, tidak perlu kerjaan tambahan.
+- Semua tuning (Optuna), pemilihan threshold F1, **dan evaluasi TIAP model (auc_cv)** wajib pakai
+  `cross_val_score` / `cross_val_predict` (5-fold StratifiedKFold). `auc_test` hanya evaluasi final.
 
 ## Struktur folder (kondisi saat ini)
 
@@ -117,29 +130,25 @@ experiment 7-v1 (renew fp-only)/
 │   ├── clean_molecules.csv          # 5570 molekul (output notebook 01)
 │   └── processed/
 │       ├── features/                # X.npy, y.npy, ids.npy -- 5569 x 1024 (output notebook 02)
-│       └── split/                   # train_idx, test_idx, vt_mask -- seed 42 (output notebook 04)
+│       └── split/                   # train_idx, test_idx, vt_mask (274 fitur, VT=0,022) -- notebook 04
 ├── engine/
 │   ├── __init__.py, aco.py, features.py, tuning.py   # copy persis dari clean-rdkit
-│   └── pipeline.py, evaluation.py   # dimodifikasi: baseline-tuned dihapus, metrik baru
-├── notebooks/
-│   ├── 01_preprocessing.ipynb       # SELESAI -- RDKit standardize + dedup, 5570 molekul
-│   ├── 02_assemble.ipynb            # SELESAI -- Morgan FP 1024-bit, 5569 molekul
-│   ├── 03_vt_calibration.ipynb      # SELESAI -- VT=0,026 terpilih (213 fitur), JANGAN dihapus
-│   ├── 04_baseline.ipynb            # SELESAI -- baseline-default resmi, split+VT tersimpan
-│   ├── 05_feature_selection_aco.ipynb   # SIAP JALAN -- belum dieksekusi penuh (config asli)
-│   ├── 06_hyperparameter_tuning.ipynb   # SIAP JALAN -- belum dieksekusi penuh
-│   ├── 07_evaluation.ipynb          # SIAP JALAN -- belum dieksekusi penuh
-│   └── 08_multiseed.ipynb           # SIAP JALAN -- belum dieksekusi penuh (10 seed [42..51])
-├── results/
-│   ├── vt_calibration.csv, baseline.csv     # ADA (dari 03, 04)
-│   └── aco_config.json, aco_subsets.json, aco_history.json, aco_tuned.csv,
-│         comparison_final.csv, multiseed_raw.csv, multiseed_summary.csv   # dibuat pas 05-08 jalan
-├── figures/
-│   ├── vt_calibration.png           # ADA (dari 03)
-│   └── aco_convergence.png, confusion_matrices.png, roc_pr_curves.png,
-│         tuning_convergence_seed42.png   # dibuat pas 05-07 jalan
-├── models/                          # svm_<kernel>.joblib, dibuat pas 06 jalan
-└── RINGKASAN.md                     # BELUM ditulis -- setelah semua hasil ada
+│   └── pipeline.py, evaluation.py   # dimodif: auc_cv, aco_default_eval, run_seed 3-metode
+├── notebooks/                       # 01-08; tiap tabel kolom LENGKAP + confusion; semua ada HTML
+│   ├── 03_vt_calibration.ipynb      # VT=0,022 terpilih (274 fitur) by CV-AUC, JANGAN dihapus
+│   ├── 04_baseline.ipynb            # baseline-default + confusion; simpan split/VT (WINNING_VT=0,022)
+│   ├── 05_feature_selection_aco.ipynb   # ACO select + ACO-default (SVM default) + confusion
+│   ├── 06_hyperparameter_tuning.ipynb   # ACO-tuned + comparison 3-metode + confusion
+│   ├── 07_evaluation.ipynb          # confusion 3-metode + ROC/PR + konvergensi tuning
+│   └── 08_multiseed.ipynb           # 10 seed [42..51], 3 metode, summary mean+std tiap metrik
+├── results/                         # SEMUA csv kolom lengkap (incl TN/FP/FN/TP)
+│   └── vt_calibration, baseline, aco_config, aco_subsets, aco_history, aco_default,
+│         aco_tuned, comparison_final, multiseed_raw, multiseed_summary
+├── figures/                         # vt_calibration, aco_convergence, confusion_matrix_{baseline,
+│         aco_default, aco_tuned}, confusion_matrices (3-metode), roc_pr_curves, tuning_convergence,
+│         multiseed_bar/boxplot/comparison (dari data 10-seed)
+├── models/                          # svm_<kernel>.joblib (ACO-tuned, seed 42)
+└── RINGKASAN.md                     # setelah semua hasil ada
 ```
 
 Catatan: notebook 05-08 semuanya SUDAH ditulis dan **sudah lolos smoke-test** (parameter
@@ -177,8 +186,8 @@ jupyter nbconvert --to notebook --execute --inplace 04_baseline.ipynb
 ```
 
 Setelah itu cek outputnya cocok sama yang di Mac: 5570 molekul (notebook 01), 5569 molekul
-setelah ekstraksi fingerprint (notebook 02), VT=0,026 tetap menang di kalibrasi (notebook 03),
-213 fitur dan split 3898/1671 di baseline (notebook 04). Kalau ada yang beda, berhenti dan cek
+setelah ekstraksi fingerprint (notebook 02), VT=0,022 tetap menang di kalibrasi (notebook 03),
+274 fitur dan split 3898/1671 di baseline (notebook 04). Kalau ada yang beda, berhenti dan cek
 dulu sebelum lanjut -- jangan lanjut ke notebook 05 kalau angka-angka ini tidak cocok.
 
 **Baru lanjut ke 4 notebook yang berat, berurutan** (05 harus selesai dulu sebelum yang lain --
@@ -215,11 +224,12 @@ kebetulan ada perubahan lokal lain di Windows.
 
 ## Status
 
-- [x] Folder & struktur dibuat
-- [x] `plan.md` ditulis
-- [x] `engine/` di-copy + `evaluation.py` ditambah metrik baru + smoke-tested
-- [x] Notebook 01-04 ditulis & dijalankan (Mac) -- 5570/5569 molekul, VT=0,026 terpilih
-- [x] Notebook 05-08 ditulis & di-smoke-test (Mac) -- siap dieksekusi penuh
-- [ ] Notebook 05-08 dijalankan PENUH di Windows (lihat "Cara jalanin di Windows" di atas)
-- [ ] `figures/multiseed_bar.png`, `multiseed_boxplot.png`, `comparison_auc.png` dibuat dari data 10-seed asli
+- [x] Folder, struktur, `plan.md`, `engine/` (copy + evaluasi metrik)
+- [x] **REVISI 2026-08-19 (Windows):** perbaikan aturan CV Pak Isman + progresi 3 metode:
+  - `score_model` + `_row` + `pipeline.aco_default_eval` + `run_seed` 3-metode (auc_cv, gap_cv)
+  - **VT dipilih ulang by CV-AUC → berubah 0,026 → 0,022 (274 fitur)**; propagasi ke nb04/05/08
+  - Semua tabel kolom LENGKAP + confusion matrix (baseline/ACO-default/ACO-tuned); multiseed +std lengkap
+  - Audit statik LOLOS; smoke-test engine OK
+- [ ] Notebook 01-08 dijalankan PENUH di Windows (fresh)
+- [ ] `figures/multiseed_bar/boxplot/comparison_auc` dari data 10-seed
 - [ ] `RINGKASAN.md` ditulis setelah semua hasil ada

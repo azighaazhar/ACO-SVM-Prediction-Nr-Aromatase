@@ -12,7 +12,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import cross_val_predict
+from sklearn.model_selection import cross_val_predict, cross_val_score
 
 
 def f1_optimal_threshold(scores, y_true):
@@ -30,11 +30,16 @@ def score_model(model, X_test, y_test, X_train, y_train, cv):
     thr = f1_optimal_threshold(s_cv, y_train)
     auc_tr = float(roc_auc_score(y_train, s_train))
     auc_te = float(roc_auc_score(y_test, s_test))
+    # CV-AUC di data latih (per-fold-average, konsisten aco.py & tuning.py) = metrik evaluasi
+    # utama SEBELUM model final (tanpa menyentuh test). Utk ACO-tuned == study.best_value tuning.
+    auc_cv = float(cross_val_score(model, X_train, y_train, cv=cv, scoring="roc_auc").mean())
     y_pred = model.predict(X_test)
     tn, fp, fn, tp = confusion_matrix(y_test, y_pred, labels=[0, 1]).ravel()
     return {
+        "auc_cv": auc_cv,
         "auc_train": auc_tr,
         "auc_test": auc_te,
+        "gap_train_cv": auc_tr - auc_cv,
         "gap_train_test": auc_tr - auc_te,
         "auc_pr": float(average_precision_score(y_test, s_test)),
         "accuracy": float(accuracy_score(y_test, y_pred)),
