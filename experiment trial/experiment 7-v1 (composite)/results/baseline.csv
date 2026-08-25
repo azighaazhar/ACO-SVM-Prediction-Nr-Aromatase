@@ -1,0 +1,5 @@
+metode,kernel,n_fitur,composite_cv,composite_train,composite_test,gap_composite,auc_pr_train,auc_pr_test,auc_roc_train,auc_roc_test,accuracy,precision,recall,f1,f1_tuned,TN,FP,FN,TP
+baseline-default,rbf,274,0.4346,0.9778,0.4295,0.5484,0.9686,0.2728,0.9995,0.7952,0.9479,0.4127,0.3421,0.3741,0.4031,1558,37,50,26
+baseline-default,poly,274,0.411,0.9915,0.4298,0.5617,0.9881,0.2936,0.9995,0.7478,0.9515,0.4545,0.3289,0.3817,0.4296,1565,30,51,25
+baseline-default,linear,274,0.3296,0.5051,0.2973,0.2079,0.3139,0.126,0.9514,0.6968,0.8288,0.1303,0.4868,0.2056,0.2547,1348,247,39,37
+baseline-default,sigmoid,274,0.3188,0.2862,0.3288,-0.0426,0.1047,0.1437,0.7097,0.7606,0.6709,0.09,0.6842,0.159,0.2105,1069,526,24,52
