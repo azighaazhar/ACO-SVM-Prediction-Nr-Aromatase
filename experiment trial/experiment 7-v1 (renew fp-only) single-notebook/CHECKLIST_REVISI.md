@@ -24,11 +24,11 @@ Status per 2026-08-26. Legenda: ✓ = sudah ada · ✗ = belum · 🆕 = tambaha
 - ✓ import `average_precision_score` (AUC-PR)
 - ✓ definisikan `METRICS` (15 metrik, satu sumber)
 
-### 1. Preprocessing
+### 1. Preprocessing — SELESAI 2026-08-26
 - ✓ baris berlabel · ✓ invalid SMILES · ✓ label bertentangan · ✓ duplikat · ✓ dataset bersih+%aktif · ✓ simpan `data/clean_molecules.csv`
-- ✗ class ratio RAW (%aktif sebelum bersih)
-- ✗ jumlah salt/mixture yang ditangani
-- ✗ rapihin jadi ringkasan bersih
+- ✓ class ratio RAW (aktif 4,98% | non-aktif 95,02%)
+- ✓ jumlah salt/mixture ditangani (1364)
+- ✓ ringkasan bertingkat (Standardisasi/Deduplikasi/Bersih); clean_molecules identik
 
 ### 2. Feature Extraction (Morgan FP)
 - ✓ failed generation · ✓ X shape + %aktif
