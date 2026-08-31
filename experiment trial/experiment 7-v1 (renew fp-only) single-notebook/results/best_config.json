@@ -1,8 +1,12 @@
 {
   "metode": "ACO-tuned",
-  "kernel": "rbf",
-  "n_fitur": 27,
-  "auc_cv": 0.7876,
-  "auc_test": 0.7738,
-  "auc_pr": 0.1738
+  "kernel": "linear",
+  "dasar": "rata-rata ROC-AUC cross-validation 10 seed",
+  "n_fitur_mean": 21.2,
+  "auc_cv_mean": 0.7915,
+  "auc_cv_std": 0.0157,
+  "auc_test_mean": 0.744,
+  "auc_test_std": 0.0285,
+  "auc_pr_mean": 0.154,
+  "auc_pr_std": 0.0352
 }
