@@ -13,6 +13,15 @@ Status per 2026-09-01: **implementasi selesai + audit + smoke LOLOS, notebook si
 - **best_config** balik ke basis **seed 42** (dari `comparison`), bukan rata-rata multiseed.
 - Estimasi run: ~6-7 jam (3 kernel x 50 iterasi x 1 seed) + tuning. Feasible (library ACO-R sequential ~3-4s/eval).
 
+## Polish profesional (2026-09-01)
+- **Tuning tetap Optuna** (bukan GridSearch) — GridSearch di docs cuma tutorial glue; Optuna lebih baik buat C/gamma continuous + udah di v1.
+- **population_size=40** (bukan default 30) — ruang 274 fitur butuh eksplorasi lebih luas.
+- **scoring=roc_auc** (bukan accuracy default docs) — data imbalanced, accuracy menyesatkan.
+- **alpha=0.95** (fitness parsimoni).
+- Buang komentar/baris basi di `_search_space` (leftover "versi modular" dari v1).
+- **Tambah leaderboard Optuna** (`results/tuning_leaderboard.csv` + tabel top-5 per kernel, kolom kernel/rank/C/gamma/degree/cv_auc) -> setara output rank GridSearch Pak Isman. tune_svm balikin study, aco_tune_eval kumpulin studies.
+- Yang dari library: cuma `Task`, `FeatureSelectionProblem`, `AntColonyOptimization`. aco_default_eval/aco_tune_eval/tune_svm = punya kita.
+
 ## Keputusan & konfigurasi (fixed)
 - **Dataset TETAP punya kita** (preprocessing sendiri: standardisasi + dedup RDKit, 5569 mol, 253 aktif 4,54%).
   Arahan Pak Isman cuma soal ACO, bukan dataset. Loader `load_tox21` library TIDAK dipakai.
