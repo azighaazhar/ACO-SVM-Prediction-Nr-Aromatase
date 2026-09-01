@@ -30,6 +30,14 @@ Status per 2026-09-01: **implementasi selesai + audit + smoke LOLOS, notebook si
 - **Fix:** di tune_svm -> `best_params = dict(study.best_params, kernel=kernel)`; model & return pakai best_params. Verified: model.kernel bener + best_value == re-eval (linear/poly/rbf).
 - **Audit ulang line-per-line semua cell:** gada bug lain. Perlu FULL RE-RUN (opsi A) buat regenerate hasil yang bener.
 
+## Perbaikan pra-run final (2026-09-02) — hasil review 2 AI
+- **#2 Pelaporan (markdown):** catatan auc_cv/best_CV = metrik seleksi (optimistis/selection bias), auc_test = evaluasi final jujur; confusion/f1 = threshold default, f1_tuned = threshold optimal.
+- **#3 CSV sync:** `clean_molecules.csv` dipindah simpan ke SETELAH filter FP gagal (5570 -> 5569, sinkron X/y).
+- **#4 Inference bundle:** `results/inference_bundle.json` (Morgan config + indeks VT 1024->274 + subset ACO per kernel) buat prediksi SMILES baru.
+- **#5 Environment:** `results/environment.json` (versi python/rdkit/sklearn/optuna/ikn-library/dll) buat reproducibility.
+- **Keterbatasan (section 9):** selection bias CV internal, VT unsupervised di training penuh, tanpa nested CV (cukup krn test held-out), satu seed = deterministik tapi belum ukur kestabilan (multiseed di luar cakupan).
+- Kesimpulan review: NOL test-set leakage, auc_test valid, pipeline AMAN buat eksperimen final. Nested CV opsional (test held-out cukup + mahal). Semua perbaikan gak ngubah metodologi/angka model.
+
 ## Keputusan & konfigurasi (fixed)
 - **Dataset TETAP punya kita** (preprocessing sendiri: standardisasi + dedup RDKit, 5569 mol, 253 aktif 4,54%).
   Arahan Pak Isman cuma soal ACO, bukan dataset. Loader `load_tox21` library TIDAK dipakai.
