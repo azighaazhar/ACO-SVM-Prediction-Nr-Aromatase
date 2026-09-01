@@ -1,0 +1,76 @@
+# Plan Migrasi — Experiment 8 (ikn-library ACO-R) single-notebook
+
+Migrasi seleksi fitur dari **ACO from-scratch (binary ACS)** ke **ikn-library `AntColonyOptimization` (ACO-R, continuous)**,
+sesuai arahan Pak Isman (pakai library beliau, algoritma continuous). Basis: salinan dari
+`experiment 7-v1 (renew fp-only) single-notebook` — data + pipeline sama, **cuma bagian ACO yang diganti**.
+
+Status per 2026-09-01: **plan disimpan, belum mulai implementasi** (nunggu instruksi mulai).
+
+## Keputusan & konfigurasi (fixed)
+- **Dataset TETAP punya kita** (preprocessing sendiri: standardisasi + dedup RDKit, 5569 mol, 253 aktif 4,54%).
+  Arahan Pak Isman cuma soal ACO, bukan dataset. Loader `load_tox21` library TIDAK dipakai.
+- **Algoritma seleksi fitur:** `AntColonyOptimization` (ACO-R, continuous) dari **ikn-library 0.13.0** (versi di-pin, jangan update).
+- **Cara feature selection:** `FeatureSelectionProblem` nyediain ruang continuous [0,1] per fitur (`dimension=n_fitur`),
+  ACO-R nyari nilai continuous, di-**threshold 0.5** jadi subset (nilai >= 0,5 = fitur kepilih).
+- **Fitness parsimoni** = `alpha` di FeatureSelectionProblem. `alpha=0.95` -> identik rumus lama `0,95*ROC-AUC + 0,05*(1-|S|/N)`.
+- **Metrik keputusan tetap ROC-AUC cross-validation** (`scoring="roc_auc"`, `cv=StratifiedKFold`). Sesuai aturan Pak Isman
+  (library-nya pakai `cross_val_score` literal di dalam FeatureSelectionProblem).
+- **Optuna TETAP** buat tuning hyperparameter SVM (jalan setelah seleksi fitur, gak kesentuh).
+- Kernel: rbf/poly/linear. `max_iter=-1`. Satu daftar `METRICS` dipakai di semua tabel (kaya v1).
+- **Gaya kode: lugu / ngikut docs ikn** — no type hints, no docstring formal, no try/except berlebihan,
+  komentar secukupnya, print f-string biasa. Biar keliatan ngikutin dokumentasi, bukan generated.
+
+## Struktur folder
+```
+experiment 8 (ikn-library aco-r) single-notebook/
+├── 08_pipeline.ipynb            # notebook (ACO diganti ikn-library ACO-R)
+├── PLAN_MIGRASI.md              # file ini (plan + checklist + audit)
+├── data/
+│   ├── raw/
+│   │   └── nr-aromatase.smiles  # sumber (disalin dari v1)
+│   └── clean_molecules.csv      # auto pas run
+├── results/                     # auto pas run (CSV + JSON)
+└── models/                      # auto pas run (*.joblib)
+```
+
+## Yang sudah diverifikasi (source GitHub + tes eksekusi + docs)
+- `AntColonyOptimization(population_size=30, archive_size=50, intensification=0.1, evaporation=0.85, seed=None)` — archive-based (Socha & Dorigo 2008), continuous.
+- `FeatureSelectionProblem(X, y, estimator=None, cv=5, scoring="accuracy", alpha=0.99, threshold=0.5)` — expose bounds continuous [0,1], fitness pakai `cross_val_score`.
+- `selected_features(best_x)` balikin **indeks** fitur (langsung buat `X[:, idx]`).
+- Konvergensi: `iters, scores = task.convergence_data()` — Task rekam otomatis, gak perlu loop manual.
+- Tes dummy: ACO-R + FeatureSelectionProblem + SVC(balanced) + StratifiedKFold + roc_auc + alpha=0.95 -> JALAN, balikin subset.
+- Docs Notes: "continuous algorithms like AntColonyOptimization can also optimize the problem" + anjuran held-out test (kita udah lakuin).
+
+## ACO_CONFIG (rencana param library)
+```python
+ACO_CONFIG = dict(
+    n_ants=40,             # population_size (ant per iterasi)
+    max_evals=2000,        # 40 ant x 50 iterasi
+    archive_size=50,       # memori solusi terbaik (default library)
+    intensification=0.1,   # q, keserakahan (default)
+    evaporation=0.85,      # xi, kecepatan konvergen (default)
+    alpha=0.95,            # bobot fitness parsimoni (di FeatureSelectionProblem)
+    n_folds=5,
+)
+```
+
+## Checklist per tahap
+- [x] **0. Folder** — SELESAI 2026-09-01: copy v1 -> exp 8, notebook `08_pipeline.ipynb` (raw smiles checksum identik v1), output di-clear (30 cell, 0 output), results/models/clean_molecules TIDAK dibawa (auto pas run)
+- [x] **1. Setup cell** — SELESAI + smoke OK 2026-09-01: import ikn ditambah; `ACO_CONFIG` -> param library. CATATAN: buang `mutual_info_classif`/`Parallel`/`delayed` DITUNDA ke tahap 2 (dipasangkan sama hapus class yang makainya, biar import gak dicabut selagi masih dipakai)
+- [x] **2. Helper cell** — SELESAI + smoke OK 2026-09-01: HAPUS class `AntColonyFeatureSelector` + `_make_evaluator`; `aco_select` baru pakai ACO-R (FeatureSelectionProblem + AntColonyOptimization + `task.convergence_data()`), hist={iters,scores,best_fit}; import `mutual_info_classif`/`Parallel`/`delayed` dibuang; markdown deskripsi diupdate ke ACO-R; tuning/eval/run_seed TETAP utuh
+- [x] **3. Tahap 6 (display)** — SELESAI + smoke OK 2026-09-01: display per kernel (n fitur + % reduksi + ROC-AUC CV dihitung via cross_val_score + fitness); tabel config -> param ACO-R (auto-adapt); plot konvergensi -> `iters`/`scores` dari `convergence_data()` (fitness minimized, makin kecil makin bagus). Verifikasi internal: fitness cocok rumus 0,95*(1-auc)+0,05*(|S|/N)
+- [x] **4. Sisanya (verifikasi)** — LOLOS 2026-09-01: downstream (baseline, Optuna tune_svm, aco_default/tune_eval, run_seed, eval, multiseed, best_config) TIDAK disentuh + konsisten. Nol sisa key lama (aco_hist auc/fitness/size, ACO_CONFIG lama), nol fungsi/class kehapus, subsets(indeks int) aman di downstream. Cuma 6 cell berubah vs v1. alpha=0.95 di-set di ACO_CONFIG (setup) -> mengalir ke FeatureSelectionProblem(alpha=cfg["alpha"]) di aco_select
+- [x] **5. Audit + smoke** — LOLOS 2026-09-01: audit statik menyeluruh (syntax/jembatan/path/import/METRICS/semicolon/fungsi) + smoke integrasi end-to-end (baseline -> aco_select ACO-R -> aco_default -> aco_tune -> comparison 6 baris -> multiseed 12 baris -> best_config) semua nyambung, gada cacat. Smoke dibersihin, notebook tetap fresh
+- [ ] **6. Full re-run** (~5-6 jam) -> semua artefak regenerate
+- [ ] **7. Audit hasil** — angka masuk akal, reproducibility (seed sama -> subset sama), best_config dari multiseed
+
+## Hal yang perlu diperhatikan pas implement
+- **Reproducibility:** mastiin seed di `AntColonyOptimization(seed=...)` + `StratifiedKFold(random_state=seed)` -> subset sama tiap run. Tes dulu.
+- **Konvergensi dini (ACO-R):** docs bilang ACO-R kuat di fungsi mulus, bisa konvergen ke satu basin di masalah multimodal. Jaga pakai `archive_size`/`max_evals` cukup.
+- **best_config dari multiseed** (bukan seed 42) — konsisten sama perbaikan di v1.
+- `run_seed` (multiseed) otomatis pakai `aco_select` baru; pastiin seed diteruskan.
+
+## Konsekuensi
+- WAJIB full re-run — subset berubah -> semua downstream (comparison, multiseed, model, best_config) berubah.
+- Narasi metodologi paper: ACO-R (continuous, archive-based, Socha & Dorigo 2008) + threshold decode + fitness parsimoni (alpha). Bukan ACS/local-update/MI lagi.
+- v1 (from-scratch) TETAP utuh sebagai rekaman/pembanding.
