@@ -20,6 +20,8 @@ Status per 2026-09-01: **implementasi selesai + audit + smoke LOLOS, notebook si
 - **alpha=0.95** (fitness parsimoni).
 - Buang komentar/baris basi di `_search_space` (leftover "versi modular" dari v1).
 - **Tambah leaderboard Optuna** (`results/tuning_leaderboard.csv` + tabel top-5 per kernel, kolom kernel/rank/C/gamma/degree/cv_auc) -> setara output rank GridSearch Pak Isman. tune_svm balikin study, aco_tune_eval kumpulin studies.
+- **Tambah plot convergence Optuna** (Best CV ROC-AUC vs trial, per kernel, NAIK) -> paralel sama convergence ACO (fitness TURUN). Dua convergence: seleksi fitur (fitness-focused) + tuning (score-focused).
+- Tuning: **keep Optuna** (Pak Isman cuma arahin ACO ke library, gak nyenggol tuning; Optuna udah dilihat di v1). Opsi ganti ke ACO-R tuning (SVMTuning subclass Problem, log-space C/gamma) = ablation, tunggu konfirmasi Bu Angel/Pak Isman.
 - Yang dari library: cuma `Task`, `FeatureSelectionProblem`, `AntColonyOptimization`. aco_default_eval/aco_tune_eval/tune_svm = punya kita.
 
 ## Keputusan & konfigurasi (fixed)
