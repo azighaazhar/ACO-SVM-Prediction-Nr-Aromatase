@@ -4,7 +4,14 @@ Migrasi seleksi fitur dari **ACO from-scratch (binary ACS)** ke **ikn-library `A
 sesuai arahan Pak Isman (pakai library beliau, algoritma continuous). Basis: salinan dari
 `experiment 7-v1 (renew fp-only) single-notebook` — data + pipeline sama, **cuma bagian ACO yang diganti**.
 
-Status per 2026-09-01: **plan disimpan, belum mulai implementasi** (nunggu instruksi mulai).
+Status per 2026-09-01: **implementasi selesai + audit + smoke LOLOS, notebook siap run** (nunggu aba-aba run).
+
+## REVISI arahan Pak Isman (2026-09-01) — soal budget & multiseed
+- **Budget lewat ITERASI**, bukan max_evals: `Task(max_iters=n_iter)`, **n_iter = 50** (50 iterasi x 40 ant).
+- **TIDAK pakai multiseed** — cukup satu run (seed 42). Section multiseed + summary mean±std + bar multiseed DIHAPUS.
+- **Seed didefinisikan** (seed=42, fixed) biar reproducible (verified: seed sama -> subset sama).
+- **best_config** balik ke basis **seed 42** (dari `comparison`), bukan rata-rata multiseed.
+- Estimasi run: ~6-7 jam (3 kernel x 50 iterasi x 1 seed) + tuning. Feasible (library ACO-R sequential ~3-4s/eval).
 
 ## Keputusan & konfigurasi (fixed)
 - **Dataset TETAP punya kita** (preprocessing sendiri: standardisasi + dedup RDKit, 5569 mol, 253 aktif 4,54%).
