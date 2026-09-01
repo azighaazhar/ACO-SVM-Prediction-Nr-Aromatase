@@ -24,6 +24,12 @@ Status per 2026-09-01: **implementasi selesai + audit + smoke LOLOS, notebook si
 - Tuning: **keep Optuna** (Pak Isman cuma arahin ACO ke library, gak nyenggol tuning; Optuna udah dilihat di v1). Opsi ganti ke ACO-R tuning (SVMTuning subclass Problem, log-space C/gamma) = ablation, tunggu konfirmasi Bu Angel/Pak Isman.
 - Yang dari library: cuma `Task`, `FeatureSelectionProblem`, `AntColonyOptimization`. aco_default_eval/aco_tune_eval/tune_svm = punya kita.
 
+## BUG FIX (2026-09-02) — kernel model tuned salah
+- **Bug:** pas rapihin `_search_space`, baris `trial.suggest_categorical("kernel",[kernel])` dibuang. Ternyata baris itu yang bikin "kernel" masuk `study.best_params`. Tanpa itu, model final `SVC(**dict(study.best_params, class_weight="balanced"))` -> kernel HILANG -> default ke "rbf". Jadi aco_tuned_linear/poly kebangun sebagai RBF (salah). rbf lolos kebetulan.
+- **Dampak (run buggy):** comparison ACO-tuned linear/poly + model tersimpan SALAH; best_CV/leaderboard BENER (objective pakai kernel bener); best_config (rbf) kebetulan bener.
+- **Fix:** di tune_svm -> `best_params = dict(study.best_params, kernel=kernel)`; model & return pakai best_params. Verified: model.kernel bener + best_value == re-eval (linear/poly/rbf).
+- **Audit ulang line-per-line semua cell:** gada bug lain. Perlu FULL RE-RUN (opsi A) buat regenerate hasil yang bener.
+
 ## Keputusan & konfigurasi (fixed)
 - **Dataset TETAP punya kita** (preprocessing sendiri: standardisasi + dedup RDKit, 5569 mol, 253 aktif 4,54%).
   Arahan Pak Isman cuma soal ACO, bukan dataset. Loader `load_tox21` library TIDAK dipakai.
