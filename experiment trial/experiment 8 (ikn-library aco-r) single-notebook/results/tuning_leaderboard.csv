@@ -1,0 +1,16 @@
+kernel,rank,C,gamma,degree,cv_auc
+rbf,1,1.0336,scale,-,0.862
+rbf,2,1.0228,scale,-,0.862
+rbf,3,1.0,scale,-,0.862
+rbf,4,0.9918,scale,-,0.8619
+rbf,5,1.4746,scale,-,0.8618
+poly,1,1.065,scale,3,0.8485
+poly,2,1.0044,scale,3,0.8485
+poly,3,1.0473,scale,3,0.8484
+poly,4,1.0,scale,3,0.8484
+poly,5,0.9168,scale,3,0.8481
+linear,1,1.0,-,-,0.8585
+linear,2,0.994,-,-,0.8585
+linear,3,0.7459,-,-,0.8585
+linear,4,0.7716,-,-,0.8582
+linear,5,1.165,-,-,0.8582

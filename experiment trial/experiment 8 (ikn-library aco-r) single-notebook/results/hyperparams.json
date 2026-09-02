@@ -1,0 +1,23 @@
+{
+  "rbf": {
+    "kernel": "rbf",
+    "C": 1.0335531577896389,
+    "gamma": "scale",
+    "best_cv": 0.862,
+    "threshold": -0.2009
+  },
+  "poly": {
+    "kernel": "poly",
+    "C": 1.0649550325755917,
+    "gamma": "scale",
+    "degree": 3,
+    "best_cv": 0.8485,
+    "threshold": -0.354
+  },
+  "linear": {
+    "kernel": "linear",
+    "C": 1.0,
+    "best_cv": 0.8585,
+    "threshold": 0.6776
+  }
+}

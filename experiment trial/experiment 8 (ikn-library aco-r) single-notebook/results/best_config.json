@@ -1,0 +1,8 @@
+{
+  "metode": "ACO-default",
+  "kernel": "rbf",
+  "n_fitur": 116,
+  "auc_cv": 0.862,
+  "auc_test": 0.7613,
+  "auc_pr": 0.2348
+}
