@@ -1,4 +1,0 @@
-kernel,C,gamma,degree,coef0,best_CV
-rbf,1.0402,0.17121,-,-,0.858
-poly,0.2501,0.31075,2,-,0.8334
-linear,0.342,-,-,-,0.8528

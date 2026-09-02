@@ -38,6 +38,13 @@ Status per 2026-09-01: **implementasi selesai + audit + smoke LOLOS, notebook si
 - **Keterbatasan (section 9):** selection bias CV internal, VT unsupervised di training penuh, tanpa nested CV (cukup krn test held-out), satu seed = deterministik tapi belum ukur kestabilan (multiseed di luar cakupan).
 - Kesimpulan review: NOL test-set leakage, auc_test valid, pipeline AMAN buat eksperimen final. Nested CV opsional (test held-out cukup + mahal). Semua perbaikan gak ngubah metodologi/angka model.
 
+## Iterasi 2 perbaikan (2026-09-02) — dari analisis hasil run pertama
+- **Motivasi:** (1) tuning Optuna nyaris gak ngefek (poly malah turun) karena search gamma numerik gak bisa milih "scale" (default), (2) kurva konvergensi ACO masih gerak di iterasi 50 (kurang).
+- **FIX A - gamma 2-mode:** `_search_space` kasih `suggest_categorical("gamma_mode", ["scale","numeric"])` -> gamma = "scale" ATAU numerik. Jadi tuning minimal >= default. tune_svm pakai `trial.set_user_attr("svc_params")` + ambil dari best_trial (biar param SVC bener, bukan param trial mentah). Tabel hyperparam + leaderboard di-handle biar terima gamma string "scale".
+- **FIX B - iterasi:** `n_iter` 50 -> 100 (biar konvergen). Konsekuensi ACO ~2x (~5+ jam).
+- **processed/split saving:** simpan `data/processed/features/{X,y}.npy` + `data/processed/split/{train_idx,test_idx,vt_mask}.npy` (biar konsisten konvensi modular + bisa reuse).
+- Smoke: gamma 2-mode verified (rbf pilih scale, poly numeric, best_val==reeval, tabel/leaderboard handle string). Perlu FULL RE-RUN (~5,5 jam) buat hasil baru.
+
 ## Keputusan & konfigurasi (fixed)
 - **Dataset TETAP punya kita** (preprocessing sendiri: standardisasi + dedup RDKit, 5569 mol, 253 aktif 4,54%).
   Arahan Pak Isman cuma soal ACO, bukan dataset. Loader `load_tox21` library TIDAK dipakai.
