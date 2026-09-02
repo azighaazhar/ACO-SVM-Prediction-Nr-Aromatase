@@ -1,0 +1,14 @@
+{
+  "rbf": {
+    "C": 1.0,
+    "gamma": "scale"
+  },
+  "poly": {
+    "C": 1.0,
+    "degree": 3,
+    "gamma": "scale"
+  },
+  "linear": {
+    "C": 1.0
+  }
+}
