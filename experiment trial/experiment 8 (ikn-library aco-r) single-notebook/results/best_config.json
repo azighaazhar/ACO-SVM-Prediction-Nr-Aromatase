@@ -1,8 +1,13 @@
 {
-  "metode": "ACO-default",
+  "metode": "ACO-tuned",
   "kernel": "rbf",
   "n_fitur": 116,
-  "auc_cv": 0.862,
-  "auc_test": 0.7613,
-  "auc_pr": 0.2348
+  "auc_cv": 0.8620052453289897,
+  "auc_cv_default": 0.8619541935426597,
+  "delta_cv": 5.105178633002527e-05,
+  "toleransi": 0.0001,
+  "setara_praktis": true,
+  "auc_test": 0.7612,
+  "auc_pr": 0.2365,
+  "catatan": "Pemenang numerik dari raw ROC-AUC CV training. Peningkatan atas ACO-default marginal (plateau di sekitar parameter default). Test held-out hanya evaluasi, tidak dipakai memilih pemenang."
 }
