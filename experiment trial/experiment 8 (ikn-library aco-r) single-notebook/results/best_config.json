@@ -1,0 +1,8 @@
+{
+  "metode": "ACO-tuned",
+  "kernel": "rbf",
+  "n_fitur": 126,
+  "auc_cv": 0.858,
+  "auc_test": 0.7906,
+  "auc_pr": 0.2319
+}
