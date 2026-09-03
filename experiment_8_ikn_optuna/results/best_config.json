@@ -1,0 +1,18 @@
+{
+  "metode": "Tuning",
+  "kernel": "rbf",
+  "n_fitur": 116,
+  "mean_cv_roc_auc": 0.8621558579928086,
+  "std_cv_roc_auc": 0.010408245765383831,
+  "runner_up": {
+    "metode": "ACO",
+    "kernel": "rbf",
+    "mean_cv_roc_auc": 0.8619541935426597
+  },
+  "delta_cv": 0.00020166445014890844,
+  "toleransi": 0.0001,
+  "status": "beda numerik (>=1e-4)",
+  "catatan": "selisih lebih kecil dari Std antar-fold; jangan klaim substantif tanpa analisis tambahan",
+  "heldout_test_roc_auc": 0.7611738986965847,
+  "heldout_pr_auc": 0.23213395769975886
+}

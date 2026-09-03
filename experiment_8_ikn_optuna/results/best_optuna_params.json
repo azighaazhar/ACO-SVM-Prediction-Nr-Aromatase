@@ -1,0 +1,17 @@
+{
+  "rbf": {
+    "kernel": "rbf",
+    "C": 1.0714380281379008,
+    "gamma": "scale"
+  },
+  "poly": {
+    "kernel": "poly",
+    "C": 1.072960439916902,
+    "gamma": "scale",
+    "degree": 3
+  },
+  "linear": {
+    "kernel": "linear",
+    "C": 0.9647643960935968
+  }
+}

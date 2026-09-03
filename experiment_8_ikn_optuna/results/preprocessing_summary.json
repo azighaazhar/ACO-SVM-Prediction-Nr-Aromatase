@@ -1,0 +1,28 @@
+{
+  "raw_file": "data/raw/nr-aromatase.smiles",
+  "raw_sha256": "9d3e63c21de3fa7bbfed3e8fd79021825079991bddb9725fab02ffd928165f41",
+  "raw_line_count": 7226,
+  "smiles_column": "smiles",
+  "label_column": "label",
+  "dataset_source": "NR-Aromatase Tox21 Data Challenge (NCATS-NIH)",
+  "experiment_time": "2026-09-03T16:17:18",
+  "n_raw_labeled": 7226,
+  "n_invalid_smiles": 3,
+  "n_salt_or_mixture": 1364,
+  "n_after_standardize": 7223,
+  "n_conflict_structures": 32,
+  "n_conflict_rows_removed": 91,
+  "n_duplicates_removed": 1562,
+  "n_fingerprint_failed": 1,
+  "n_final_molecules": 5569,
+  "n_active_final": 253,
+  "n_inactive_final": 5316,
+  "active_ratio_final": 0.04543005925659903,
+  "X_shape": [
+    5569,
+    1024
+  ],
+  "y_shape": [
+    5569
+  ]
+}
