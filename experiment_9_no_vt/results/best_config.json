@@ -1,0 +1,18 @@
+{
+  "metode": "FS ACO Tuned",
+  "kernel": "rbf",
+  "n_fitur": 204,
+  "mean_cv_roc_auc": 0.8843783012940568,
+  "std_cv_roc_auc": 0.008078765315388165,
+  "runner_up": {
+    "metode": "FS ACO",
+    "kernel": "rbf",
+    "mean_cv_roc_auc": 0.8833844033042724
+  },
+  "delta_cv": 0.0009938979897844424,
+  "toleransi": 0.0001,
+  "status": "beda numerik (>=1e-4)",
+  "catatan": "selisih lebih kecil dari Std antar-fold",
+  "heldout_test_roc_auc": 0.7732593631413959,
+  "heldout_pr_auc": 0.24269105994382023
+}

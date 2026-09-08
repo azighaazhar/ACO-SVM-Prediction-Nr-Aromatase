@@ -1,0 +1,11 @@
+parameter,nilai
+population_size,40
+max_iters,100
+archive_size,50
+intensification,0.1
+evaporation,0.85
+seed,42
+alpha,0.95
+n_folds,5
+threshold_decode,0.5
+scoring,roc_auc
